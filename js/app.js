@@ -32,6 +32,34 @@ let currentEditAction = null;
 let activeCardIdForModal = null;
 let selectedCardOwner = 'Allyson';
 
+// ==================== MÁSCARA MONETÁRIA (R$ 0,00) ====================
+function formatBRLNumber(num) {
+  return Number(num || 0).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+}
+
+function parseCurrencyInput(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return 0;
+  return parseInt(digits, 10) / 100;
+}
+
+function formatCurrencyInput(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  return formatBRLNumber(parseInt(digits, 10) / 100);
+}
+
+function bindCurrencyInputs() {
+  document.querySelectorAll('.currency-input').forEach((input) => {
+    input.addEventListener('input', () => {
+      input.value = formatCurrencyInput(input.value);
+    });
+  });
+}
+
 // ==================== TOAST ====================
 function showToast(msg) {
   const toast = document.getElementById('inAppToast');
@@ -188,7 +216,7 @@ function openEditBudgetCategory(cat) {
   currentEditAction = { kind: 'budget', key: cat };
   document.getElementById('editModalTitle').textContent = `Meta: ${cat}`;
   document.getElementById('editModalSubtitle').textContent = 'Defina o limite mensal planejado (R$):';
-  document.getElementById('editModalInput').value = state.categoryLimits[cat] ?? 0;
+  document.getElementById('editModalInput').value = formatBRLNumber(state.categoryLimits[cat] ?? 0);
   document.getElementById('editValueModal').classList.remove('hidden');
   document.getElementById('editModalInput').focus();
   if (window.lucide) window.lucide.createIcons();
@@ -339,7 +367,7 @@ function bindEvents() {
 
   document.getElementById('transactionForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const amount = parseFloat(document.getElementById('txAmount').value);
+    const amount = parseCurrencyInput(document.getElementById('txAmount').value);
     const title = document.getElementById('txTitle').value.trim();
     const category = document.getElementById('txCategory').value;
     const method = document.getElementById('txMethod').value;
@@ -371,7 +399,7 @@ function bindEvents() {
     e.preventDefault();
     if (!activeCardIdForModal) return;
     const description = document.getElementById('cardItemDesc').value.trim();
-    const amount = parseFloat(document.getElementById('cardItemAmount').value);
+    const amount = parseCurrencyInput(document.getElementById('cardItemAmount').value);
     const installment = document.getElementById('cardItemInstallment').value.trim() || 'À vista';
     if (!description || isNaN(amount) || amount <= 0) return;
 
@@ -394,7 +422,7 @@ function bindEvents() {
   });
 
   document.getElementById('saveEditModalBtn').addEventListener('click', () => {
-    const newVal = parseFloat(document.getElementById('editModalInput').value);
+    const newVal = parseCurrencyInput(document.getElementById('editModalInput').value);
     if (isNaN(newVal) || newVal < 0 || !currentEditAction) return;
 
     if (currentEditAction.kind === 'budget') {
@@ -452,6 +480,7 @@ function bindEvents() {
 // ==================== BOOTSTRAP ====================
 document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
+  bindCurrencyInputs();
   document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
   bindEvents();
   renderAll();

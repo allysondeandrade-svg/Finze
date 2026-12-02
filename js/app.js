@@ -31,6 +31,7 @@ let toastTimeout = null;
 let currentEditAction = null;
 let activeCardIdForModal = null;
 let selectedCardOwner = 'Allyson';
+let selectedCardBillingType = 'pontual';
 
 // ==================== MÁSCARA MONETÁRIA (R$ 0,00) ====================
 function formatBRLNumber(num) {
@@ -192,6 +193,24 @@ function setSelectedCardOwner(owner) {
   });
 }
 
+function setSelectedCardBillingType(billingType) {
+  selectedCardBillingType = ['pontual', 'assinatura', 'parcelado'].includes(billingType)
+    ? billingType
+    : 'pontual';
+
+  document.querySelectorAll('.card-billing-btn').forEach((btn) => {
+    const isSelected = btn.dataset.billing === selectedCardBillingType;
+    btn.className = isSelected
+      ? 'card-billing-btn py-2 px-2 rounded-xl text-[11px] font-bold border border-finze-600 bg-finze-600 text-white transition flex items-center justify-center gap-1.5 shadow-sm'
+      : 'card-billing-btn py-2 px-2 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5';
+  });
+
+  const instFields = document.getElementById('cardInstallmentFields');
+  if (instFields) {
+    instFields.classList.toggle('hidden', selectedCardBillingType !== 'parcelado');
+  }
+}
+
 function openAddCardItemModal(cardId) {
   const card = state.cards.find((c) => c.id === cardId);
   if (!card) return;
@@ -199,8 +218,10 @@ function openAddCardItemModal(cardId) {
   document.getElementById('cardItemModalTitle').textContent = `Fatura ${card.name}`;
   document.getElementById('cardItemModalSubtitle').textContent = `Vencimento dia ${String(card.dueDay).padStart(2, '0')}`;
   document.getElementById('addCardItemForm').reset();
-  document.getElementById('cardItemInstallment').value = 'À vista';
+  document.getElementById('cardItemCurrentInst').value = '1';
+  document.getElementById('cardItemTotalInst').value = '2';
   setSelectedCardOwner('Allyson');
+  setSelectedCardBillingType('pontual');
   document.getElementById('addCardItemModal').classList.remove('hidden');
   document.getElementById('cardItemDesc').focus();
   if (window.lucide) window.lucide.createIcons();
@@ -395,16 +416,28 @@ function bindEvents() {
   document.querySelectorAll('.card-owner-btn').forEach((btn) => {
     btn.addEventListener('click', () => setSelectedCardOwner(btn.dataset.owner));
   });
+  document.querySelectorAll('.card-billing-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setSelectedCardBillingType(btn.dataset.billing));
+  });
   document.getElementById('addCardItemForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!activeCardIdForModal) return;
     const description = document.getElementById('cardItemDesc').value.trim();
     const amount = parseCurrencyInput(document.getElementById('cardItemAmount').value);
-    const installment = document.getElementById('cardItemInstallment').value.trim() || 'À vista';
+    const startInstallment = parseInt(document.getElementById('cardItemCurrentInst').value, 10) || 1;
+    const totalInstallments = parseInt(document.getElementById('cardItemTotalInst').value, 10) || 2;
     if (!description || isNaN(amount) || amount <= 0) return;
 
     addCardItem(
-      { cardId: activeCardIdForModal, description, amount, installment, owner: selectedCardOwner },
+      {
+        cardId: activeCardIdForModal,
+        description,
+        amount,
+        owner: selectedCardOwner,
+        billingType: selectedCardBillingType,
+        startInstallment,
+        totalInstallments,
+      },
       renderSyncBadge
     );
     closeAddCardItemModal();

@@ -186,9 +186,52 @@ export function updateCategoryLimit(category, value, onSyncChange) {
   syncMutation('upsertBudget', { category, limit: Number(value) }, onSyncChange);
 }
 
+function monthDiff(fromMonthId, toMonthId) {
+  if (!fromMonthId || !toMonthId) return 0;
+  const [fy, fm] = fromMonthId.split('-').map(Number);
+  const [ty, tm] = toMonthId.split('-').map(Number);
+  return (ty - fy) * 12 + (tm - fm);
+}
+
 export function getCardItemsForCurrentMonth(cardId) {
-  const mId = getCurrentMonthId();
-  return state.cardItems.filter((item) => item.cardId === cardId && item.monthId === mId);
+  const targetMonthId = getCurrentMonthId();
+  const result = [];
+
+  for (const item of state.cardItems) {
+    if (item.cardId !== cardId) continue;
+
+    const startMonth = item.startMonthId || item.monthId;
+    const diff = monthDiff(startMonth, targetMonthId);
+    const billingType = item.billingType || 'pontual';
+
+    if (billingType === 'pontual') {
+      if (diff === 0) {
+        result.push({
+          ...item,
+          displayInstallment: item.installment || 'À vista',
+        });
+      }
+    } else if (billingType === 'assinatura') {
+      if (diff >= 0) {
+        result.push({
+          ...item,
+          displayInstallment: 'Assinatura',
+        });
+      }
+    } else if (billingType === 'parcelado') {
+      const startInst = Math.max(1, Number(item.startInstallment || 1));
+      const totalInst = Math.max(startInst, Number(item.totalInstallments || 2));
+      const currentInst = startInst + diff;
+      if (diff >= 0 && currentInst <= totalInst) {
+        result.push({
+          ...item,
+          displayInstallment: `${currentInst}/${totalInst}`,
+        });
+      }
+    }
+  }
+
+  return result;
 }
 
 export function getCardTotalForCurrentMonth(cardId) {
@@ -216,15 +259,31 @@ export function toggleCardExpanded(cardId) {
   state.expandedCardIds[cardId] = !state.expandedCardIds[cardId];
 }
 
-export function addCardItem({ cardId, description, amount, installment, owner }, onSyncChange) {
+export function addCardItem(
+  { cardId, description, amount, owner, billingType = 'pontual', startInstallment = 1, totalInstallments = 1 },
+  onSyncChange
+) {
+  const currentMonthId = getCurrentMonthId();
+  const safeStart = Math.max(1, parseInt(startInstallment, 10) || 1);
+  const safeTotal = Math.max(safeStart, parseInt(totalInstallments, 10) || safeStart);
+
   const item = {
     id: `ci_${Date.now()}`,
     cardId,
-    monthId: getCurrentMonthId(),
+    monthId: currentMonthId,
+    startMonthId: currentMonthId,
     description: description.trim(),
     amount: Number(amount),
-    installment: (installment || 'À vista').trim(),
     owner: owner || 'Allyson',
+    billingType,
+    startInstallment: billingType === 'parcelado' ? safeStart : 1,
+    totalInstallments: billingType === 'parcelado' ? safeTotal : 1,
+    installment:
+      billingType === 'parcelado'
+        ? `${safeStart}/${safeTotal}`
+        : billingType === 'assinatura'
+          ? 'Assinatura'
+          : 'À vista',
   };
   state.cardItems.unshift(item);
   persistLocal();

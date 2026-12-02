@@ -415,7 +415,7 @@ export function renderCardsTab() {
                   <span class="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.description)}</span>
                 </div>
                 <span class="col-span-2 text-center">
-                  <span class="inline-block px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-[#132930] text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(item.installment || 'À vista')}</span>
+                  <span class="inline-block px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-[#132930] text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(item.displayInstallment || item.installment || 'À vista')}</span>
                 </span>
                 <div class="col-span-4 flex items-center justify-end gap-1.5">
                   <span class="text-xs font-display font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(item.amount)}</span>

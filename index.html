@@ -449,19 +449,42 @@
           </div>
 
           <div>
-            <label for="cardItemDesc" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição</label>
-            <input id="cardItemDesc" type="text" required placeholder="Ex: Mercado, Amazon, Farmácia..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+            <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Tipo de Lançamento</span>
+            <div class="grid grid-cols-3 gap-1.5" id="cardBillingTypeSelector">
+              <button type="button" data-billing="pontual" class="card-billing-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1.5">
+                <i data-lucide="pin" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">Pontual</span>
+              </button>
+              <button type="button" data-billing="assinatura" class="card-billing-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1.5">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">Assinatura</span>
+              </button>
+              <button type="button" data-billing="parcelado" class="card-billing-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1.5">
+                <i data-lucide="credit-card" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">Parcelado</span>
+              </button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="cardItemAmount" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor</label>
-              <input id="cardItemAmount" type="text" inputmode="numeric" autocomplete="off" required placeholder="R$ 0,00" class="currency-input w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
-            </div>
+          <div>
+            <label for="cardItemDesc" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição</label>
+            <input id="cardItemDesc" type="text" required placeholder="Ex: Televisão, Mercado, Netflix..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+          </div>
 
+          <div>
+            <label for="cardItemAmount" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor</label>
+            <input id="cardItemAmount" type="text" inputmode="numeric" autocomplete="off" required placeholder="R$ 0,00" class="currency-input w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-sm font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+          </div>
+
+          <!-- Campos extras exibidos apenas quando "Parcelado" estiver selecionado -->
+          <div id="cardInstallmentFields" class="hidden grid grid-cols-2 gap-2.5">
             <div>
-              <label for="cardItemInstallment" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Parcela</label>
-              <input id="cardItemInstallment" type="text" placeholder="Ex: 1/3 ou À vista" value="À vista" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+              <label for="cardItemCurrentInst" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Parcela Atual</label>
+              <input id="cardItemCurrentInst" type="number" min="1" max="99" value="1" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+            </div>
+            <div>
+              <label for="cardItemTotalInst" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Total de Parcelas</label>
+              <input id="cardItemTotalInst" type="number" min="2" max="99" value="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
             </div>
           </div>
 

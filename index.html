@@ -431,6 +431,24 @@
 
         <form id="addCardItemForm" class="space-y-3">
           <div>
+            <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Responsável</span>
+            <div class="grid grid-cols-3 gap-1.5" id="cardOwnerSelector">
+              <button type="button" data-owner="Allyson" class="card-owner-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:#15803d"></span>
+                <span class="truncate">Allyson</span>
+              </button>
+              <button type="button" data-owner="Elisangela" class="card-owner-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:#7c3aed"></span>
+                <span class="truncate">Elisangela</span>
+              </button>
+              <button type="button" data-owner="JBC ELETRO" class="card-owner-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:#ca8a04"></span>
+                <span class="truncate">JBC ELETRO</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
             <label for="cardItemDesc" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição</label>
             <input id="cardItemDesc" type="text" required placeholder="Ex: Mercado, Amazon, Farmácia..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
           </div>

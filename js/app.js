@@ -30,6 +30,7 @@ import {
 let toastTimeout = null;
 let currentEditAction = null;
 let activeCardIdForModal = null;
+let selectedCardOwner = 'Allyson';
 
 // ==================== TOAST ====================
 function showToast(msg) {
@@ -135,6 +136,34 @@ function setTxType(type) {
 }
 
 // ==================== MODAL ITEM DE FATURA DO CARTÃO ====================
+const OWNER_STYLES = {
+  Allyson: { bg: '#15803d', border: '#15803d' },
+  Elisangela: { bg: '#7c3aed', border: '#7c3aed' },
+  'JBC ELETRO': { bg: '#ca8a04', border: '#ca8a04' },
+};
+
+function setSelectedCardOwner(owner) {
+  selectedCardOwner = OWNER_STYLES[owner] ? owner : 'Allyson';
+  document.querySelectorAll('.card-owner-btn').forEach((btn) => {
+    const isSelected = btn.dataset.owner === selectedCardOwner;
+    const style = OWNER_STYLES[btn.dataset.owner];
+    if (isSelected) {
+      btn.style.backgroundColor = style.bg;
+      btn.style.borderColor = style.border;
+      btn.style.color = '#ffffff';
+      const dot = btn.querySelector('span:first-child');
+      if (dot) dot.style.backgroundColor = '#ffffff';
+    } else {
+      btn.style.backgroundColor = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+      btn.className = 'card-owner-btn py-2 px-2 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5';
+      const dot = btn.querySelector('span:first-child');
+      if (dot) dot.style.backgroundColor = style.bg;
+    }
+  });
+}
+
 function openAddCardItemModal(cardId) {
   const card = state.cards.find((c) => c.id === cardId);
   if (!card) return;
@@ -143,6 +172,7 @@ function openAddCardItemModal(cardId) {
   document.getElementById('cardItemModalSubtitle').textContent = `Vencimento dia ${String(card.dueDay).padStart(2, '0')}`;
   document.getElementById('addCardItemForm').reset();
   document.getElementById('cardItemInstallment').value = 'À vista';
+  setSelectedCardOwner('Allyson');
   document.getElementById('addCardItemModal').classList.remove('hidden');
   document.getElementById('cardItemDesc').focus();
   if (window.lucide) window.lucide.createIcons();
@@ -334,6 +364,9 @@ function bindEvents() {
   // Modal de item na fatura do cartão
   document.getElementById('closeCardItemModalBtn').addEventListener('click', closeAddCardItemModal);
   document.getElementById('cancelCardItemModalBtn').addEventListener('click', closeAddCardItemModal);
+  document.querySelectorAll('.card-owner-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setSelectedCardOwner(btn.dataset.owner));
+  });
   document.getElementById('addCardItemForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!activeCardIdForModal) return;
@@ -342,7 +375,10 @@ function bindEvents() {
     const installment = document.getElementById('cardItemInstallment').value.trim() || 'À vista';
     if (!description || isNaN(amount) || amount <= 0) return;
 
-    addCardItem({ cardId: activeCardIdForModal, description, amount, installment }, renderSyncBadge);
+    addCardItem(
+      { cardId: activeCardIdForModal, description, amount, installment, owner: selectedCardOwner },
+      renderSyncBadge
+    );
     closeAddCardItemModal();
     renderCardsTab();
     applyPrivacyMode();

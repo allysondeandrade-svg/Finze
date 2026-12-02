@@ -195,11 +195,28 @@ export function getCardTotalForCurrentMonth(cardId) {
   return getCardItemsForCurrentMonth(cardId).reduce((sum, item) => sum + Number(item.amount || 0), 0);
 }
 
+export function getCardOwnerTotals(cardId) {
+  const totals = {
+    Allyson: 0,
+    Elisangela: 0,
+    'JBC ELETRO': 0,
+  };
+  getCardItemsForCurrentMonth(cardId).forEach((item) => {
+    const key = item.owner && keyExists(totals, item.owner) ? item.owner : 'Allyson';
+    totals[key] += Number(item.amount || 0);
+  });
+  return totals;
+}
+
+function keyExists(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 export function toggleCardExpanded(cardId) {
   state.expandedCardIds[cardId] = !state.expandedCardIds[cardId];
 }
 
-export function addCardItem({ cardId, description, amount, installment }, onSyncChange) {
+export function addCardItem({ cardId, description, amount, installment, owner }, onSyncChange) {
   const item = {
     id: `ci_${Date.now()}`,
     cardId,
@@ -207,6 +224,7 @@ export function addCardItem({ cardId, description, amount, installment }, onSync
     description: description.trim(),
     amount: Number(amount),
     installment: (installment || 'À vista').trim(),
+    owner: owner || 'Allyson',
   };
   state.cardItems.unshift(item);
   persistLocal();

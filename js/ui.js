@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT } from './config.js';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js';
 import {
   state,
   getCurrentMonthLabel,
@@ -10,6 +10,7 @@ import {
   getTotalPlannedBudget,
   getCardItemsForCurrentMonth,
   getCardTotalForCurrentMonth,
+  getCardOwnerTotals,
 } from './store.js';
 
 export function escapeHtml(str) {
@@ -369,13 +370,32 @@ export function renderCardsTab() {
   const container = document.getElementById('cardsListContainer');
   if (!container) return;
 
+  const ownerColorMap = Object.fromEntries(CARD_OWNERS.map((o) => [o.id, o.hex]));
+
   container.innerHTML = state.cards
     .map((card) => {
       const cardTotal = getCardTotalForCurrentMonth(card.id);
       const items = getCardItemsForCurrentMonth(card.id);
+      const ownerTotals = getCardOwnerTotals(card.id);
       const isExpanded = Boolean(state.expandedCardIds[card.id]);
       const safeId = escapeHtml(card.id);
       const dayLabel = String(card.dueDay).padStart(2, '0');
+
+      const ownerSummaryHtml = `
+        <div class="rounded-2xl bg-white dark:bg-[#0d1c21] border border-slate-200/70 dark:border-[#183138] px-3 py-2.5 space-y-1.5">
+          ${CARD_OWNERS.map(
+            (owner) => `
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${owner.hex}"></span>
+                <span class="font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(owner.label)}</span>
+              </div>
+              <span class="font-display font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(ownerTotals[owner.id] || 0)}</span>
+            </div>
+          `
+          ).join('')}
+        </div>
+      `;
 
       const detailRows = items.length
         ? `
@@ -386,10 +406,14 @@ export function renderCardsTab() {
           </div>
           <div class="divide-y divide-slate-100 dark:divide-[#152a31]">
             ${items
-              .map(
-                (item) => `
+              .map((item) => {
+                const dotColor = ownerColorMap[item.owner] || ownerColorMap.Allyson;
+                return `
               <div class="grid grid-cols-12 gap-2 items-center py-2 px-1">
-                <span class="col-span-6 text-xs font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.description)}</span>
+                <div class="col-span-6 flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" title="${escapeHtml(item.owner || 'Allyson')}" style="background-color: ${dotColor}"></span>
+                  <span class="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.description)}</span>
+                </div>
                 <span class="col-span-2 text-center">
                   <span class="inline-block px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-[#132930] text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(item.installment || 'À vista')}</span>
                 </span>
@@ -400,8 +424,8 @@ export function renderCardsTab() {
                   </button>
                 </div>
               </div>
-            `
-              )
+            `;
+              })
               .join('')}
           </div>
         `
@@ -444,6 +468,7 @@ export function renderCardsTab() {
             isExpanded
               ? `
             <div class="border-t border-slate-100 dark:border-[#183138] bg-slate-50/75 dark:bg-[#091519] px-4 py-3 space-y-3">
+              ${ownerSummaryHtml}
               ${detailRows}
               <button type="button" data-action="open-add-card-item" data-id="${safeId}"
                 class="w-full py-2 rounded-xl border border-dashed border-finze-400/60 dark:border-finze-500/50 text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:bg-finze-50 dark:hover:bg-finze-900/40 flex items-center justify-center gap-1.5 transition">

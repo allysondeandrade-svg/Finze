@@ -114,6 +114,13 @@ export const PAYMENT_METHODS = [
   'VR',
 ];
 
+// Responsáveis pelos lançamentos nas faturas dos cartões
+export const CARD_OWNERS = [
+  { id: 'Allyson', label: 'Allyson', hex: '#15803d' },       // Verde Escuro
+  { id: 'Elisangela', label: 'Elisangela', hex: '#7c3aed' }, // Roxo Violeta
+  { id: 'JBC ELETRO', label: 'JBC ELETRO', hex: '#ca8a04' }, // Mostarda
+];
+
 // Lista oficial de cartões de crédito com dia de vencimento e identidade visual
 export const DEFAULT_CARDS = [
   {

@@ -26,6 +26,7 @@ export const state = {
   activeTab: 'inicio',
   privacyMode: false,
   selectedCategoryFilter: null,
+  expandedCardIds: {},
   filterType: 'all',
   filterStatus: 'all',
   searchQuery: '',
@@ -40,7 +41,8 @@ export const state = {
 
   // Dados financeiros
   categoryLimits: initialData.categoryLimits,
-  wallets: initialData.wallets,
+  cards: initialData.cards,
+  cardItems: initialData.cardItems,
   transactions: initialData.transactions,
 };
 
@@ -122,8 +124,11 @@ export async function syncWithSheets(onSyncChange) {
       if (res.data.categoryLimits && Object.keys(res.data.categoryLimits).length > 0) {
         state.categoryLimits = res.data.categoryLimits;
       }
-      if (Array.isArray(res.data.wallets) && res.data.wallets.length > 0) {
-        state.wallets = res.data.wallets;
+      if (Array.isArray(res.data.cards) && res.data.cards.length > 0) {
+        state.cards = res.data.cards;
+      }
+      if (Array.isArray(res.data.cardItems)) {
+        state.cardItems = res.data.cardItems;
       }
       persistLocal();
     }
@@ -181,13 +186,38 @@ export function updateCategoryLimit(category, value, onSyncChange) {
   syncMutation('upsertBudget', { category, limit: Number(value) }, onSyncChange);
 }
 
-export function updateWalletBalance(walletId, balance, onSyncChange) {
-  const wallet = state.wallets.find((w) => w.id === walletId);
-  if (!wallet) return null;
-  wallet.balance = Number(balance);
+export function getCardItemsForCurrentMonth(cardId) {
+  const mId = getCurrentMonthId();
+  return state.cardItems.filter((item) => item.cardId === cardId && item.monthId === mId);
+}
+
+export function getCardTotalForCurrentMonth(cardId) {
+  return getCardItemsForCurrentMonth(cardId).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+}
+
+export function toggleCardExpanded(cardId) {
+  state.expandedCardIds[cardId] = !state.expandedCardIds[cardId];
+}
+
+export function addCardItem({ cardId, description, amount, installment }, onSyncChange) {
+  const item = {
+    id: `ci_${Date.now()}`,
+    cardId,
+    monthId: getCurrentMonthId(),
+    description: description.trim(),
+    amount: Number(amount),
+    installment: (installment || 'À vista').trim(),
+  };
+  state.cardItems.unshift(item);
   persistLocal();
-  syncMutation('upsertWallet', wallet, onSyncChange);
-  return wallet;
+  syncMutation('addCardItem', item, onSyncChange);
+  return item;
+}
+
+export function removeCardItem(itemId, onSyncChange) {
+  state.cardItems = state.cardItems.filter((item) => String(item.id) !== String(itemId));
+  persistLocal();
+  syncMutation('deleteCardItem', { id: itemId }, onSyncChange);
 }
 
 export function updateUserSettings(newSettings) {
@@ -202,6 +232,7 @@ export function updateUserSettings(newSettings) {
 export function restoreDemoData() {
   const seed = resetLocalData();
   state.categoryLimits = seed.categoryLimits;
-  state.wallets = seed.wallets;
+  state.cards = seed.cards;
+  state.cardItems = seed.cardItems;
   state.transactions = seed.transactions;
 }

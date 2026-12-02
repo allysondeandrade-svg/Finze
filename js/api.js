@@ -2,7 +2,7 @@
 // Finze — Camada de Dados (LocalStorage + Google Sheets via Apps Script)
 // ============================================================================
 
-import { APP_CONFIG, createSeedData } from './config.js';
+import { APP_CONFIG, DEFAULT_CARDS, createSeedData } from './config.js';
 
 export function loadSettings() {
   try {
@@ -35,7 +35,11 @@ export function loadLocalData() {
     const parsed = JSON.parse(raw);
     return {
       categoryLimits: parsed.categoryLimits || createSeedData().categoryLimits,
-      wallets: parsed.wallets || createSeedData().wallets,
+      cards:
+        Array.isArray(parsed.cards) && parsed.cards.length > 0
+          ? parsed.cards
+          : DEFAULT_CARDS.map((c) => ({ ...c })),
+      cardItems: Array.isArray(parsed.cardItems) ? parsed.cardItems : [],
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     };
   } catch {
@@ -48,7 +52,8 @@ export function loadLocalData() {
 export function saveLocalData(data) {
   const payload = {
     categoryLimits: data.categoryLimits,
-    wallets: data.wallets,
+    cards: data.cards,
+    cardItems: data.cardItems,
     transactions: data.transactions,
   };
   localStorage.setItem(APP_CONFIG.storageKeys.data, JSON.stringify(payload));

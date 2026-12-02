@@ -274,29 +274,22 @@
         <div id="categoryBudgetsList" class="space-y-3"></div>
       </section>
 
-      <!-- ==================== ABA 4: CARTEIRAS ==================== -->
-      <section id="tab-carteiras" class="hidden space-y-4">
+      <!-- ==================== ABA 4: CARTÕES ==================== -->
+      <section id="tab-cartoes" class="hidden space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-lg font-display font-bold text-slate-900 dark:text-white">Minhas Carteiras</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Onde você guarda e movimenta seu dinheiro</p>
+            <h2 class="text-lg font-display font-bold text-slate-900 dark:text-white">Cartões</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Faturas organizadas por data de vencimento</p>
           </div>
           <div class="text-right shrink-0">
-            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Soma Total</span>
-            <span id="walletsTotalDisplay" class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Total Faturas</span>
+            <span id="cardsTotalDisplay" class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
               R$ 0,00
             </span>
           </div>
         </div>
 
-        <div class="rounded-2xl bg-finze-50 dark:bg-finze-900/50 border border-finze-200/80 dark:border-finze-700/50 p-3 flex items-start gap-2.5">
-          <i data-lucide="database" class="w-4 h-4 text-finze-600 dark:text-finze-300 shrink-0 mt-0.5"></i>
-          <p class="text-[11px] leading-relaxed text-finze-800 dark:text-finze-100">
-            <strong>Base Google Sheets:</strong> Seus saldos ficam sob seu controle e podem ser sincronizados automaticamente com sua planilha do Finze.
-          </p>
-        </div>
-
-        <div id="walletsListContainer" class="space-y-2.5"></div>
+        <div id="cardsListContainer" class="space-y-2.5"></div>
       </section>
 
     </main>
@@ -325,9 +318,9 @@
           <span class="text-[10px] font-semibold">Orçamentos</span>
         </button>
 
-        <button type="button" data-tab="carteiras" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-finze-600 dark:hover:text-finze-300">
-          <i data-lucide="wallet" class="w-5 h-5"></i>
-          <span class="text-[10px] font-semibold">Carteiras</span>
+        <button type="button" data-tab="cartoes" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-finze-600 dark:hover:text-finze-300">
+          <i data-lucide="credit-card" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Cartões</span>
         </button>
       </div>
     </nav>
@@ -390,7 +383,7 @@
             </div>
 
             <div>
-              <label for="txMethod" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Meio / Carteira</label>
+              <label for="txMethod" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Meio / Cartão</label>
               <select id="txMethod" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
                 <option value="Pix">Pix</option>
                 <option value="Débito">Débito</option>
@@ -423,7 +416,46 @@
       </div>
     </div>
 
-    <!-- Modal Secundário: Editar Saldo de Carteira ou Meta de Orçamento -->
+    <!-- Modal: Adicionar Item na Fatura do Cartão -->
+    <div id="addCardItemModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
+      <div class="w-full max-w-[380px] rounded-3xl bg-white dark:bg-[#0d1c21] p-5 border border-slate-200 dark:border-[#183138] shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="cardItemModalTitle" class="text-sm font-display font-bold text-slate-900 dark:text-white">Novo item na fatura</h3>
+            <p id="cardItemModalSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Cartão selecionado</p>
+          </div>
+          <button id="closeCardItemModalBtn" type="button" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-[#132930] flex items-center justify-center text-slate-500 dark:text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="addCardItemForm" class="space-y-3">
+          <div>
+            <label for="cardItemDesc" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição</label>
+            <input id="cardItemDesc" type="text" required placeholder="Ex: Mercado, Amazon, Farmácia..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="cardItemAmount" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor (R$)</label>
+              <input id="cardItemAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+            </div>
+
+            <div>
+              <label for="cardItemInstallment" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Parcela</label>
+              <input id="cardItemInstallment" type="text" placeholder="Ex: 1/3 ou À vista" value="À vista" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button id="cancelCardItemModalBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#132930] text-xs font-semibold text-slate-700 dark:text-slate-300">Cancelar</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-2xl finze-hero-gradient text-white text-xs font-bold transition">Adicionar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Secundário: Editar Meta de Orçamento -->
     <div id="editValueModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
       <div class="w-full max-w-[380px] rounded-3xl bg-white dark:bg-[#0d1c21] p-5 border border-slate-200 dark:border-[#183138] shadow-2xl space-y-4">
         <div class="flex items-center justify-between">

@@ -114,6 +114,98 @@ export const PAYMENT_METHODS = [
   'VR',
 ];
 
+// Lista oficial de cartões de crédito com dia de vencimento e identidade visual
+export const DEFAULT_CARDS = [
+  {
+    id: 'card_picpay_5',
+    dueDay: 5,
+    name: 'PicPay',
+    brandBg: '#11C76F',
+    brandText: '#FFFFFF',
+    brandBorder: '#11C76F',
+  },
+  {
+    id: 'card_c6bank_5',
+    dueDay: 5,
+    name: 'C6Bank',
+    brandBg: '#18181B',
+    brandText: '#FFFFFF',
+    brandBorder: '#3F3F46',
+  },
+  {
+    id: 'card_itau_10',
+    dueDay: 10,
+    name: 'Itaú',
+    brandBg: '#EC7000',
+    brandText: '#FFFFFF',
+    brandBorder: '#EC7000',
+  },
+  {
+    id: 'card_itau_17',
+    dueDay: 17,
+    name: 'Itaú',
+    brandBg: '#EC7000',
+    brandText: '#FFFFFF',
+    brandBorder: '#EC7000',
+  },
+  {
+    id: 'card_inter_18',
+    dueDay: 18,
+    name: 'Inter',
+    brandBg: '#FF7A00',
+    brandText: '#FFFFFF',
+    brandBorder: '#FF7A00',
+  },
+  {
+    id: 'card_nubank_20',
+    dueDay: 20,
+    name: 'Nubank',
+    brandBg: '#820AD1',
+    brandText: '#FFFFFF',
+    brandBorder: '#820AD1',
+  },
+  {
+    id: 'card_nubank_pj_20',
+    dueDay: 20,
+    name: 'Nubank PJ',
+    brandBg: '#4C0677',
+    brandText: '#FFFFFF',
+    brandBorder: '#7C2AE8',
+  },
+  {
+    id: 'card_mais_20',
+    dueDay: 20,
+    name: 'Mais',
+    brandBg: '#E11D48',
+    brandText: '#FFFFFF',
+    brandBorder: '#E11D48',
+  },
+  {
+    id: 'card_itau_21',
+    dueDay: 21,
+    name: 'Itaú',
+    brandBg: '#EC7000',
+    brandText: '#FFFFFF',
+    brandBorder: '#EC7000',
+  },
+  {
+    id: 'card_infinitepay_26',
+    dueDay: 26,
+    name: 'InfinitePay',
+    brandBg: '#0F172A',
+    brandText: '#00E575',
+    brandBorder: '#00E575',
+  },
+  {
+    id: 'card_itau_28',
+    dueDay: 28,
+    name: 'Itaú',
+    brandBg: '#EC7000',
+    brandText: '#FFFFFF',
+    brandBorder: '#EC7000',
+  },
+];
+
 // Dados iniciais de demonstração (carregados apenas no primeiro uso local)
 export function createSeedData() {
   const now = new Date();
@@ -137,12 +229,8 @@ export function createSeedData() {
       'Saúde': 350,
       'Assinaturas': 250,
     },
-    wallets: [
-      { id: 'w1', name: 'Conta Principal', note: 'Saldo anotado manualmente', balance: 4850.00, icon: 'landmark' },
-      { id: 'w2', name: 'Carteira Física', note: 'Dinheiro em espécie', balance: 280.00, icon: 'banknote' },
-      { id: 'w3', name: 'Vale-Refeição (VR)', note: 'Benefício alimentação mensal', balance: 650.00, icon: 'utensils-crossed' },
-      { id: 'w4', name: 'Reserva de Emergência', note: 'Guardado para imprevistos', balance: 6650.00, icon: 'shield-check' },
-    ],
+    cards: DEFAULT_CARDS.map((c) => ({ ...c })),
+    cardItems: [],
     transactions: [
       { id: 'tx_101', monthId: currentMonthId, date: todayIso, title: 'Aluguel + Condomínio', category: 'Moradia', method: 'Pix', amount: 1250.00, type: 'expense', status: 'paid' },
       { id: 'tx_102', monthId: currentMonthId, date: todayIso, title: 'Supermercado Mensal', category: 'Alimentação', method: 'VR', amount: 520.00, type: 'expense', status: 'paid' },

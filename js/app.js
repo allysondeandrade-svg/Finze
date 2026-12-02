@@ -10,7 +10,9 @@ import {
   toggleTransactionStatus,
   removeTransaction,
   updateCategoryLimit,
-  updateWalletBalance,
+  toggleCardExpanded,
+  addCardItem,
+  removeCardItem,
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
@@ -20,12 +22,14 @@ import {
   renderDonutAndCategories,
   renderHomeTransactions,
   renderGroupedTransactions,
+  renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
 } from './ui.js';
 
 let toastTimeout = null;
 let currentEditAction = null;
+let activeCardIdForModal = null;
 
 // ==================== TOAST ====================
 function showToast(msg) {
@@ -69,7 +73,7 @@ function toggleTheme() {
 // ==================== NAVEGAÇÃO DE ABAS ====================
 function switchTab(tabName) {
   state.activeTab = tabName;
-  ['inicio', 'lancamentos', 'orcamentos', 'carteiras'].forEach((t) => {
+  ['inicio', 'lancamentos', 'orcamentos', 'cartoes'].forEach((t) => {
     document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
   });
 
@@ -130,24 +134,31 @@ function setTxType(type) {
   }
 }
 
-// ==================== MODAL EDIÇÃO MANUAL (ORÇAMENTO / CARTEIRA) ====================
+// ==================== MODAL ITEM DE FATURA DO CARTÃO ====================
+function openAddCardItemModal(cardId) {
+  const card = state.cards.find((c) => c.id === cardId);
+  if (!card) return;
+  activeCardIdForModal = cardId;
+  document.getElementById('cardItemModalTitle').textContent = `Fatura ${card.name}`;
+  document.getElementById('cardItemModalSubtitle').textContent = `Vencimento dia ${String(card.dueDay).padStart(2, '0')}`;
+  document.getElementById('addCardItemForm').reset();
+  document.getElementById('cardItemInstallment').value = 'À vista';
+  document.getElementById('addCardItemModal').classList.remove('hidden');
+  document.getElementById('cardItemDesc').focus();
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function closeAddCardItemModal() {
+  document.getElementById('addCardItemModal').classList.add('hidden');
+  activeCardIdForModal = null;
+}
+
+// ==================== MODAL EDIÇÃO MANUAL (ORÇAMENTO) ====================
 function openEditBudgetCategory(cat) {
   currentEditAction = { kind: 'budget', key: cat };
   document.getElementById('editModalTitle').textContent = `Meta: ${cat}`;
   document.getElementById('editModalSubtitle').textContent = 'Defina o limite mensal planejado (R$):';
   document.getElementById('editModalInput').value = state.categoryLimits[cat] ?? 0;
-  document.getElementById('editValueModal').classList.remove('hidden');
-  document.getElementById('editModalInput').focus();
-  if (window.lucide) window.lucide.createIcons();
-}
-
-function openEditWallet(walletId) {
-  const wallet = state.wallets.find((w) => w.id === walletId);
-  if (!wallet) return;
-  currentEditAction = { kind: 'wallet', key: walletId };
-  document.getElementById('editModalTitle').textContent = wallet.name;
-  document.getElementById('editModalSubtitle').textContent = 'Ajuste manualmente o saldo desta carteira (R$):';
-  document.getElementById('editModalInput').value = wallet.balance;
   document.getElementById('editValueModal').classList.remove('hidden');
   document.getElementById('editModalInput').focus();
   if (window.lucide) window.lucide.createIcons();
@@ -320,6 +331,25 @@ function bindEvents() {
     showToast('Salvo no Finze!');
   });
 
+  // Modal de item na fatura do cartão
+  document.getElementById('closeCardItemModalBtn').addEventListener('click', closeAddCardItemModal);
+  document.getElementById('cancelCardItemModalBtn').addEventListener('click', closeAddCardItemModal);
+  document.getElementById('addCardItemForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!activeCardIdForModal) return;
+    const description = document.getElementById('cardItemDesc').value.trim();
+    const amount = parseFloat(document.getElementById('cardItemAmount').value);
+    const installment = document.getElementById('cardItemInstallment').value.trim() || 'À vista';
+    if (!description || isNaN(amount) || amount <= 0) return;
+
+    addCardItem({ cardId: activeCardIdForModal, description, amount, installment }, renderSyncBadge);
+    closeAddCardItemModal();
+    renderCardsTab();
+    applyPrivacyMode();
+    if (window.lucide) window.lucide.createIcons();
+    showToast('Item adicionado na fatura!');
+  });
+
   // Modal de edição manual
   document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
   document.getElementById('cancelEditModalBtn').addEventListener('click', closeEditModal);
@@ -334,9 +364,6 @@ function bindEvents() {
     if (currentEditAction.kind === 'budget') {
       updateCategoryLimit(currentEditAction.key, newVal, renderSyncBadge);
       showToast('Meta atualizada!');
-    } else if (currentEditAction.kind === 'wallet') {
-      updateWalletBalance(currentEditAction.key, newVal, renderSyncBadge);
-      showToast('Saldo da carteira atualizado!');
     }
 
     closeEditModal();
@@ -369,8 +396,19 @@ function bindEvents() {
       showToast('Lançamento excluído');
     } else if (action === 'edit-budget') {
       openEditBudgetCategory(target.dataset.category);
-    } else if (action === 'edit-wallet') {
-      openEditWallet(target.dataset.id);
+    } else if (action === 'toggle-card') {
+      toggleCardExpanded(target.dataset.id);
+      renderCardsTab();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+    } else if (action === 'open-add-card-item') {
+      openAddCardItemModal(target.dataset.id);
+    } else if (action === 'delete-card-item') {
+      removeCardItem(target.dataset.id, renderSyncBadge);
+      renderCardsTab();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('Item removido da fatura');
     }
   });
 }

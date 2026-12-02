@@ -8,6 +8,8 @@ import {
   getCurrentMonthLabel,
   getMonthTransactions,
   getTotalPlannedBudget,
+  getCardItemsForCurrentMonth,
+  getCardTotalForCurrentMonth,
 } from './store.js';
 
 export function escapeHtml(str) {
@@ -359,36 +361,102 @@ export function renderBudgetsTab() {
     .join('');
 }
 
-export function renderWalletsTab() {
-  const totalWallets = state.wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
-  document.getElementById('walletsTotalDisplay').textContent = formatBRL(totalWallets);
+export function renderCardsTab() {
+  const totalCards = state.cards.reduce((sum, c) => sum + getCardTotalForCurrentMonth(c.id), 0);
+  const totalEl = document.getElementById('cardsTotalDisplay');
+  if (totalEl) totalEl.textContent = formatBRL(totalCards);
 
-  const container = document.getElementById('walletsListContainer');
-  container.innerHTML = state.wallets
-    .map(
-      (w) => `
-      <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-4 border border-slate-200/75 dark:border-[#183138] flex items-center justify-between">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-11 h-11 rounded-2xl bg-finze-600/10 dark:bg-finze-400/15 text-finze-600 dark:text-finze-300 flex items-center justify-center shrink-0">
-            <i data-lucide="${escapeHtml(w.icon || 'wallet')}" class="w-5 h-5"></i>
-          </div>
-          <div class="min-w-0">
-            <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(w.name)}</h4>
-            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(w.note)}</p>
-          </div>
-        </div>
+  const container = document.getElementById('cardsListContainer');
+  if (!container) return;
 
-        <div class="flex items-center gap-2 shrink-0 ml-2">
-          <span class="text-xs font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
-            ${formatBRL(w.balance)}
-          </span>
-          <button type="button" data-action="edit-wallet" data-id="${escapeHtml(w.id)}" title="Ajustar saldo manualmente" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#132930] text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-finze-600 hover:text-white transition">
-            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-          </button>
+  container.innerHTML = state.cards
+    .map((card) => {
+      const cardTotal = getCardTotalForCurrentMonth(card.id);
+      const items = getCardItemsForCurrentMonth(card.id);
+      const isExpanded = Boolean(state.expandedCardIds[card.id]);
+      const safeId = escapeHtml(card.id);
+      const dayLabel = String(card.dueDay).padStart(2, '0');
+
+      const detailRows = items.length
+        ? `
+          <div class="grid grid-cols-12 gap-2 px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200/70 dark:border-[#183138]">
+            <span class="col-span-6">Descrição</span>
+            <span class="col-span-2 text-center">Parcela</span>
+            <span class="col-span-4 text-right">Valor</span>
+          </div>
+          <div class="divide-y divide-slate-100 dark:divide-[#152a31]">
+            ${items
+              .map(
+                (item) => `
+              <div class="grid grid-cols-12 gap-2 items-center py-2 px-1">
+                <span class="col-span-6 text-xs font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.description)}</span>
+                <span class="col-span-2 text-center">
+                  <span class="inline-block px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-[#132930] text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(item.installment || 'À vista')}</span>
+                </span>
+                <div class="col-span-4 flex items-center justify-end gap-1.5">
+                  <span class="text-xs font-display font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(item.amount)}</span>
+                  <button type="button" data-action="delete-card-item" data-id="${escapeHtml(item.id)}" title="Excluir item" class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition shrink-0">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+        : `<p class="text-[11px] text-center text-slate-400 py-2">Nenhum lançamento nesta fatura.</p>`;
+
+      return `
+        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] shadow-sm overflow-hidden transition">
+          <div data-action="toggle-card" data-id="${safeId}" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[#102329] transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm"
+                   style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)}; border: 1px solid ${escapeHtml(card.brandBorder)};">
+                ${dayLabel}
+              </div>
+              <div class="min-w-0">
+                <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white truncate">${escapeHtml(card.name)}</h4>
+                ${
+                  items.length > 0
+                    ? `<p class="text-[10px] text-slate-400">${items.length} ${items.length === 1 ? 'lançamento' : 'lançamentos'}</p>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+                ${formatBRL(cardTotal)}
+              </span>
+              <button type="button" aria-label="Abrir detalhamento da fatura"
+                class="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 ${
+                  isExpanded
+                    ? 'bg-finze-600 text-white rotate-180'
+                    : 'bg-slate-100 dark:bg-[#132930] text-slate-600 dark:text-slate-300'
+                }">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          ${
+            isExpanded
+              ? `
+            <div class="border-t border-slate-100 dark:border-[#183138] bg-slate-50/75 dark:bg-[#091519] px-4 py-3 space-y-3">
+              ${detailRows}
+              <button type="button" data-action="open-add-card-item" data-id="${safeId}"
+                class="w-full py-2 rounded-xl border border-dashed border-finze-400/60 dark:border-finze-500/50 text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:bg-finze-50 dark:hover:bg-finze-900/40 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Adicionar item na fatura
+              </button>
+            </div>
+          `
+              : ''
+          }
         </div>
-      </div>
-    `
-    )
+      `;
+    })
     .join('');
 }
 
@@ -399,7 +467,7 @@ export function renderAll() {
   renderHomeTransactions();
   renderGroupedTransactions();
   renderBudgetsTab();
-  renderWalletsTab();
+  renderCardsTab();
   applyPrivacyMode();
   if (window.lucide) {
     window.lucide.createIcons();

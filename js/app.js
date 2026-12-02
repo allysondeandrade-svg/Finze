@@ -218,8 +218,10 @@ function openAddCardItemModal(cardId) {
   document.getElementById('cardItemModalTitle').textContent = `Fatura ${card.name}`;
   document.getElementById('cardItemModalSubtitle').textContent = `Vencimento dia ${String(card.dueDay).padStart(2, '0')}`;
   document.getElementById('addCardItemForm').reset();
-  document.getElementById('cardItemCurrentInst').value = '1';
-  document.getElementById('cardItemTotalInst').value = '2';
+  const currInst = document.getElementById('cardItemCurrentInst');
+  const totalInst = document.getElementById('cardItemTotalInst');
+  if (currInst) currInst.value = '1';
+  if (totalInst) totalInst.value = '2';
   setSelectedCardOwner('Allyson');
   setSelectedCardBillingType('pontual');
   document.getElementById('addCardItemModal').classList.remove('hidden');

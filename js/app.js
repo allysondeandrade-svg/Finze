@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js';
+import { APP_CONFIG } from './config.js?v=6';
 import {
   state,
   shiftMonth,
@@ -16,7 +16,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js';
+} from './store.js?v=6';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -25,7 +25,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js';
+} from './ui.js?v=6';
 
 let toastTimeout = null;
 let currentEditAction = null;

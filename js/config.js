@@ -1,0 +1,160 @@
+// ============================================================================
+// Finze — Configurações Globais
+// ============================================================================
+
+export const APP_CONFIG = {
+  name: 'Finze',
+  tagline: 'Controle Financeiro Pessoal',
+  spreadsheetId: '1YU8kpzQZgTI8IOMHohBQkQ3b0RXKqTrJ0BB9FvypjSg',
+  spreadsheetUrl:
+    'https://docs.google.com/spreadsheets/d/1YU8kpzQZgTI8IOMHohBQkQ3b0RXKqTrJ0BB9FvypjSg/edit?gid=2039880830#gid=2039880830',
+  // Cole aqui a URL do seu Web App do Google Apps Script depois de publicar,
+  // ou configure diretamente pelo botão de Configurações dentro do aplicativo.
+  defaultAppsScriptUrl: '',
+  storageKeys: {
+    data: 'finze_data_v1',
+    settings: 'finze_settings_v1',
+    theme: 'finze_theme_v1',
+  },
+};
+
+export const BRAND_COLORS = {
+  deep: '#0c343d',
+  primary: '#134f5c',
+  accent: '#45818e',
+};
+
+export const MONTH_NAMES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+export const MONTH_SHORT = [
+  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
+];
+
+export const CATEGORY_META = {
+  'Alimentação': {
+    icon: 'utensils',
+    hex: '#f59e0b',
+    bg: 'bg-amber-500/15',
+    text: 'text-amber-600 dark:text-amber-400',
+  },
+  'Moradia': {
+    icon: 'home',
+    hex: '#134f5c',
+    bg: 'bg-finze-600/15 dark:bg-finze-400/15',
+    text: 'text-finze-600 dark:text-finze-300',
+  },
+  'Transporte': {
+    icon: 'car',
+    hex: '#45818e',
+    bg: 'bg-finze-400/15',
+    text: 'text-finze-500 dark:text-finze-300',
+  },
+  'Lazer': {
+    icon: 'ticket',
+    hex: '#f43f5e',
+    bg: 'bg-rose-500/15',
+    text: 'text-rose-600 dark:text-rose-400',
+  },
+  'Saúde': {
+    icon: 'heart-pulse',
+    hex: '#10b981',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-600 dark:text-emerald-400',
+  },
+  'Assinaturas': {
+    icon: 'repeat',
+    hex: '#8b5cf6',
+    bg: 'bg-violet-500/15',
+    text: 'text-violet-600 dark:text-violet-400',
+  },
+  'Outros': {
+    icon: 'tag',
+    hex: '#64748b',
+    bg: 'bg-slate-500/15',
+    text: 'text-slate-600 dark:text-slate-400',
+  },
+  'Renda': {
+    icon: 'briefcase',
+    hex: '#16a34a',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-600 dark:text-emerald-400',
+  },
+};
+
+export const EXPENSE_CATEGORIES = [
+  'Alimentação',
+  'Moradia',
+  'Transporte',
+  'Lazer',
+  'Saúde',
+  'Assinaturas',
+  'Outros',
+];
+
+export const PAYMENT_METHODS = [
+  'Débito',
+  'Crédito',
+  'Pix',
+  'Dinheiro',
+  'VR',
+];
+
+// Dados iniciais de demonstração (carregados apenas no primeiro uso local)
+export function createSeedData() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const pad = (n) => String(n).padStart(2, '0');
+  const currentMonthId = `${year}-${pad(month)}`;
+  const todayIso = `${year}-${pad(month)}-${pad(now.getDate())}`;
+
+  const prevDate = new Date(year, now.getMonth() - 1, 15);
+  const prevMonthId = `${prevDate.getFullYear()}-${pad(prevDate.getMonth() + 1)}`;
+
+  const dayStr = (d) => `${year}-${pad(month)}-${pad(Math.max(1, Math.min(28, d)))}`;
+
+  return {
+    categoryLimits: {
+      'Alimentação': 1000,
+      'Moradia': 1500,
+      'Transporte': 500,
+      'Lazer': 400,
+      'Saúde': 350,
+      'Assinaturas': 250,
+    },
+    wallets: [
+      { id: 'w1', name: 'Conta Principal', note: 'Saldo anotado manualmente', balance: 4850.00, icon: 'landmark' },
+      { id: 'w2', name: 'Carteira Física', note: 'Dinheiro em espécie', balance: 280.00, icon: 'banknote' },
+      { id: 'w3', name: 'Vale-Refeição (VR)', note: 'Benefício alimentação mensal', balance: 650.00, icon: 'utensils-crossed' },
+      { id: 'w4', name: 'Reserva de Emergência', note: 'Guardado para imprevistos', balance: 6650.00, icon: 'shield-check' },
+    ],
+    transactions: [
+      { id: 'tx_101', monthId: currentMonthId, date: todayIso, title: 'Aluguel + Condomínio', category: 'Moradia', method: 'Pix', amount: 1250.00, type: 'expense', status: 'paid' },
+      { id: 'tx_102', monthId: currentMonthId, date: todayIso, title: 'Supermercado Mensal', category: 'Alimentação', method: 'VR', amount: 520.00, type: 'expense', status: 'paid' },
+      { id: 'tx_103', monthId: currentMonthId, date: todayIso, title: 'Salário do Mês', category: 'Renda', method: 'Débito', amount: 5200.00, type: 'income', status: 'paid' },
+      { id: 'tx_104', monthId: currentMonthId, date: dayStr(Math.max(1, now.getDate() - 1)), title: 'Combustível / Uber', category: 'Transporte', method: 'Crédito', amount: 260.00, type: 'expense', status: 'paid' },
+      { id: 'tx_105', monthId: currentMonthId, date: dayStr(Math.max(1, now.getDate() - 1)), title: 'Cinema + Jantar', category: 'Lazer', method: 'Crédito', amount: 320.00, type: 'expense', status: 'paid' },
+      { id: 'tx_106', monthId: currentMonthId, date: dayStr(Math.max(1, now.getDate() - 2)), title: 'Padaria & Café', category: 'Alimentação', method: 'Dinheiro', amount: 180.00, type: 'expense', status: 'paid' },
+      { id: 'tx_107', monthId: currentMonthId, date: dayStr(Math.max(1, now.getDate() - 3)), title: 'Farmácia', category: 'Saúde', method: 'Débito', amount: 190.00, type: 'expense', status: 'pending' },
+      { id: 'tx_108', monthId: currentMonthId, date: dayStr(Math.max(1, now.getDate() - 3)), title: 'Streaming & Música', category: 'Assinaturas', method: 'Crédito', amount: 120.00, type: 'expense', status: 'paid' },
+      { id: 'tx_109', monthId: currentMonthId, date: dayStr(Math.max(1, now.getDate() - 4)), title: 'Freela / Extra', category: 'Renda', method: 'Pix', amount: 550.00, type: 'income', status: 'paid' },
+      { id: 'tx_201', monthId: prevMonthId, date: `${prevMonthId}-05`, title: 'Salário Anterior', category: 'Renda', method: 'Débito', amount: 5200.00, type: 'income', status: 'paid' },
+      { id: 'tx_202', monthId: prevMonthId, date: `${prevMonthId}-10`, title: 'Aluguel', category: 'Moradia', method: 'Pix', amount: 1250.00, type: 'expense', status: 'paid' },
+      { id: 'tx_203', monthId: prevMonthId, date: `${prevMonthId}-18`, title: 'Feira e Mercado', category: 'Alimentação', method: 'VR', amount: 740.00, type: 'expense', status: 'paid' },
+    ],
+  };
+}

@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Finze — Estilos Principais & Tokens de Marca
+   Cores principais: #0c343d (Profundo), #134f5c (Primário), #45818e (Destaque)
+   ========================================================================== */
+
+:root {
+  --finze-deep: #0c343d;
+  --finze-primary: #134f5c;
+  --finze-accent: #45818e;
+  --finze-soft: #eef6f7;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Scrollbar limpa */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Modo privacidade (desfoque suave nos valores em R$) */
+.privacy-blur {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 0.25s ease;
+}
+
+.privacy-clear {
+  filter: blur(0);
+  transition: filter 0.25s ease;
+}
+
+/* Animações do Bottom Sheet */
+.sheet-backdrop {
+  transition: opacity 0.25s ease;
+}
+.sheet-panel {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: calc(1.75rem + var(--safe-bottom));
+}
+
+/* Barra de navegação inferior com área segura para celulares modernos */
+.bottom-nav-safe {
+  padding-bottom: calc(0.85rem + var(--safe-bottom));
+}
+
+/* Gradiente de assinatura Finze para cards de destaque */
+.finze-hero-gradient {
+  background: linear-gradient(135deg, #0c343d 0%, #134f5c 58%, #266775 100%);
+}
+
+.dark .finze-hero-gradient {
+  background: linear-gradient(135deg, #082329 0%, #0c343d 55%, #134f5c 100%);
+}
+
+/* Pulso sutil no indicador de sincronização */
+@keyframes finzePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.sync-pulse {
+  animation: finzePulse 1.4s ease-in-out infinite;
+}
+
+/* Melhorias em inputs nativos no modo escuro */
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}

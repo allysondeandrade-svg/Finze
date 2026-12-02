@@ -1,0 +1,6 @@
+# Arquivos locais / referência de protótipo
+código.txt
+.DS_Store
+Thumbs.db
+*.log
+.env

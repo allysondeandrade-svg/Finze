@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="finzeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0c343d" />
+      <stop offset="55%" stop-color="#134f5c" />
+      <stop offset="100%" stop-color="#45818e" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#finzeGrad)" />
+  <path d="M36 34h56v14H52v14h32v14H52v22H36V34z" fill="#ffffff" />
+  <circle cx="88" cy="86" r="10" fill="#7bb5c0" />
+</svg>

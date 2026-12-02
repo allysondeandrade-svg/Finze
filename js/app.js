@@ -1,0 +1,390 @@
+// ============================================================================
+// Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
+// ============================================================================
+
+import { APP_CONFIG } from './config.js';
+import {
+  state,
+  shiftMonth,
+  addTransaction,
+  toggleTransactionStatus,
+  removeTransaction,
+  updateCategoryLimit,
+  updateWalletBalance,
+  updateUserSettings,
+  syncWithSheets,
+  restoreDemoData,
+} from './store.js';
+import {
+  renderAll,
+  renderDonutAndCategories,
+  renderHomeTransactions,
+  renderGroupedTransactions,
+  renderSyncBadge,
+  applyPrivacyMode,
+} from './ui.js';
+
+let toastTimeout = null;
+let currentEditAction = null;
+
+// ==================== TOAST ====================
+function showToast(msg) {
+  const toast = document.getElementById('inAppToast');
+  document.getElementById('toastText').textContent = msg;
+  toast.classList.remove('opacity-0', '-translate-y-2');
+  toast.classList.add('opacity-100', 'translate-y-0');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toast.classList.add('opacity-0', '-translate-y-2');
+    toast.classList.remove('opacity-100', 'translate-y-0');
+  }, 2400);
+}
+
+// ==================== TEMA CLARO / ESCURO ====================
+function initTheme() {
+  const saved = localStorage.getItem(APP_CONFIG.storageKeys.theme);
+  const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const shouldBeDark = saved ? saved === 'dark' : prefersDark;
+
+  document.documentElement.classList.toggle('dark', shouldBeDark);
+  document.documentElement.classList.toggle('light', !shouldBeDark);
+  updateThemeButtonLabel(shouldBeDark);
+}
+
+function updateThemeButtonLabel(isDark) {
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.title = isDark ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro';
+  }
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  document.documentElement.classList.toggle('light', !isDark);
+  localStorage.setItem(APP_CONFIG.storageKeys.theme, isDark ? 'dark' : 'light');
+  updateThemeButtonLabel(isDark);
+  if (window.lucide) window.lucide.createIcons();
+}
+
+// ==================== NAVEGAÇÃO DE ABAS ====================
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  ['inicio', 'lancamentos', 'orcamentos', 'carteiras'].forEach((t) => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+  });
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle('text-finze-600', active);
+    btn.classList.toggle('dark:text-finze-300', active);
+    btn.classList.toggle('text-slate-400', !active);
+    btn.classList.toggle('dark:text-slate-500', !active);
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (window.lucide) window.lucide.createIcons();
+}
+
+// ==================== BOTTOM SHEET: NOVA ANOTAÇÃO ====================
+function openAddModal() {
+  const modal = document.getElementById('addTxModal');
+  const backdrop = document.getElementById('modalBackdrop');
+  const panel = document.getElementById('modalPanel');
+  const dateInput = document.getElementById('txDate');
+
+  if (!dateInput.value) {
+    dateInput.value = new Date().toISOString().slice(0, 10);
+  }
+
+  modal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    backdrop.classList.remove('opacity-0');
+    panel.classList.remove('translate-y-full');
+  });
+}
+
+function closeAddModal() {
+  const modal = document.getElementById('addTxModal');
+  const backdrop = document.getElementById('modalBackdrop');
+  const panel = document.getElementById('modalPanel');
+
+  backdrop.classList.add('opacity-0');
+  panel.classList.add('translate-y-full');
+  setTimeout(() => modal.classList.add('hidden'), 280);
+}
+
+function setTxType(type) {
+  state.newTxType = type;
+  const expBtn = document.getElementById('typeExpenseBtn');
+  const incBtn = document.getElementById('typeIncomeBtn');
+  const catSelect = document.getElementById('txCategory');
+
+  if (type === 'expense') {
+    expBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#0d1c21] text-rose-600 dark:text-rose-400 shadow-sm transition';
+    incBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition';
+    if (catSelect.value === 'Renda') catSelect.value = 'Alimentação';
+  } else {
+    incBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#0d1c21] text-emerald-600 dark:text-emerald-400 shadow-sm transition';
+    expBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition';
+    catSelect.value = 'Renda';
+  }
+}
+
+// ==================== MODAL EDIÇÃO MANUAL (ORÇAMENTO / CARTEIRA) ====================
+function openEditBudgetCategory(cat) {
+  currentEditAction = { kind: 'budget', key: cat };
+  document.getElementById('editModalTitle').textContent = `Meta: ${cat}`;
+  document.getElementById('editModalSubtitle').textContent = 'Defina o limite mensal planejado (R$):';
+  document.getElementById('editModalInput').value = state.categoryLimits[cat] ?? 0;
+  document.getElementById('editValueModal').classList.remove('hidden');
+  document.getElementById('editModalInput').focus();
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function openEditWallet(walletId) {
+  const wallet = state.wallets.find((w) => w.id === walletId);
+  if (!wallet) return;
+  currentEditAction = { kind: 'wallet', key: walletId };
+  document.getElementById('editModalTitle').textContent = wallet.name;
+  document.getElementById('editModalSubtitle').textContent = 'Ajuste manualmente o saldo desta carteira (R$):';
+  document.getElementById('editModalInput').value = wallet.balance;
+  document.getElementById('editValueModal').classList.remove('hidden');
+  document.getElementById('editModalInput').focus();
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function closeEditModal() {
+  document.getElementById('editValueModal').classList.add('hidden');
+  currentEditAction = null;
+}
+
+// ==================== MODAL CONFIGURAÇÕES & GOOGLE SHEETS ====================
+function openSettingsModal() {
+  document.getElementById('settingsNameInput').value = state.settings.userName || '';
+  document.getElementById('settingsScriptUrlInput').value = state.settings.appsScriptUrl || '';
+  document.getElementById('openSheetLink').href = APP_CONFIG.spreadsheetUrl;
+  document.getElementById('settingsModal').classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.add('hidden');
+}
+
+async function handleManualSync() {
+  if (!state.settings.appsScriptUrl?.trim()) {
+    openSettingsModal();
+    showToast('Configure a URL do Apps Script para sincronizar');
+    return;
+  }
+
+  const result = await syncWithSheets(renderSyncBadge);
+  if (result.ok) {
+    renderAll();
+    showToast('Sincronizado com o Google Sheets!');
+  } else {
+    showToast('Não foi possível sincronizar. Verifique a URL.');
+  }
+}
+
+// ==================== BINDING DE EVENTOS ====================
+function bindEvents() {
+  // Tema e Privacidade
+  document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+  document.getElementById('privacyToggle').addEventListener('click', () => {
+    state.privacyMode = !state.privacyMode;
+    document.getElementById('eyeIcon').setAttribute('data-lucide', state.privacyMode ? 'eye-off' : 'eye');
+    applyPrivacyMode();
+    if (window.lucide) window.lucide.createIcons();
+  });
+
+  // Configurações e Sync
+  document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+  document.getElementById('syncStatusBtn').addEventListener('click', handleManualSync);
+  document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+
+  document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const userName = document.getElementById('settingsNameInput').value.trim() || 'Você';
+    const appsScriptUrl = document.getElementById('settingsScriptUrlInput').value.trim();
+
+    updateUserSettings({ userName, appsScriptUrl });
+    closeSettingsModal();
+    renderAll();
+    showToast('Configurações salvas!');
+
+    if (appsScriptUrl) {
+      await handleManualSync();
+    }
+  });
+
+  document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
+    if (confirm('Deseja restaurar os dados locais de exemplo?')) {
+      restoreDemoData();
+      renderAll();
+      closeSettingsModal();
+      showToast('Dados de exemplo restaurados');
+    }
+  });
+
+  // Seletor de mês
+  document.getElementById('prevMonthBtn').addEventListener('click', () => {
+    shiftMonth(-1);
+    renderAll();
+  });
+  document.getElementById('nextMonthBtn').addEventListener('click', () => {
+    shiftMonth(1);
+    renderAll();
+  });
+
+  // Navegação inferior + links internos de aba
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Limpar filtro de categoria na Home
+  document.getElementById('clearHomeCatFilter').addEventListener('click', () => {
+    state.selectedCategoryFilter = null;
+    renderDonutAndCategories();
+    renderHomeTransactions();
+    applyPrivacyMode();
+    if (window.lucide) window.lucide.createIcons();
+  });
+
+  // Filtros da aba Lançamentos
+  document.getElementById('searchTxInput').addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    renderGroupedTransactions();
+    applyPrivacyMode();
+    if (window.lucide) window.lucide.createIcons();
+  });
+
+  document.querySelectorAll('.type-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filterType = btn.dataset.type;
+      document.querySelectorAll('.type-pill').forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'type-pill px-3 py-1.5 rounded-full text-[11px] font-semibold bg-finze-600 text-white'
+          : 'type-pill px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]';
+      });
+      renderGroupedTransactions();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+    });
+  });
+
+  document.querySelectorAll('.status-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filterStatus = btn.dataset.status;
+      document.querySelectorAll('.status-pill').forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'status-pill px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-finze-800 dark:bg-finze-200 text-white dark:text-finze-950'
+          : 'status-pill px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]';
+      });
+      renderGroupedTransactions();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+    });
+  });
+
+  // Bottom Sheet: Nova Anotação
+  document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+  document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+  document.getElementById('modalBackdrop').addEventListener('click', closeAddModal);
+  document.getElementById('typeExpenseBtn').addEventListener('click', () => setTxType('expense'));
+  document.getElementById('typeIncomeBtn').addEventListener('click', () => setTxType('income'));
+
+  document.getElementById('transactionForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const amount = parseFloat(document.getElementById('txAmount').value);
+    const title = document.getElementById('txTitle').value.trim();
+    const category = document.getElementById('txCategory').value;
+    const method = document.getElementById('txMethod').value;
+    const date = document.getElementById('txDate').value || new Date().toISOString().slice(0, 10);
+    const status = document.getElementById('txStatus').value;
+
+    if (!amount || amount <= 0 || !title) return;
+
+    addTransaction(
+      { amount, title, category, method, date, status, type: state.newTxType },
+      renderSyncBadge
+    );
+
+    e.target.reset();
+    document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+    setTxType('expense');
+    closeAddModal();
+    renderAll();
+    showToast('Salvo no Finze!');
+  });
+
+  // Modal de edição manual
+  document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+  document.getElementById('cancelEditModalBtn').addEventListener('click', closeEditModal);
+  document.getElementById('editBudgetTotalBtn').addEventListener('click', () => {
+    openEditBudgetCategory('Alimentação');
+  });
+
+  document.getElementById('saveEditModalBtn').addEventListener('click', () => {
+    const newVal = parseFloat(document.getElementById('editModalInput').value);
+    if (isNaN(newVal) || newVal < 0 || !currentEditAction) return;
+
+    if (currentEditAction.kind === 'budget') {
+      updateCategoryLimit(currentEditAction.key, newVal, renderSyncBadge);
+      showToast('Meta atualizada!');
+    } else if (currentEditAction.kind === 'wallet') {
+      updateWalletBalance(currentEditAction.key, newVal, renderSyncBadge);
+      showToast('Saldo da carteira atualizado!');
+    }
+
+    closeEditModal();
+    renderAll();
+  });
+
+  // Delegação de eventos para elementos dinâmicos (cards, donut, botões de editar/excluir)
+  document.getElementById('appRoot').addEventListener('click', (e) => {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+
+    const action = target.dataset.action;
+
+    if (action === 'filter-category') {
+      const cat = target.dataset.category;
+      state.selectedCategoryFilter = state.selectedCategoryFilter === cat ? null : cat;
+      renderDonutAndCategories();
+      renderHomeTransactions();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+    } else if (action === 'toggle-status') {
+      const tx = toggleTransactionStatus(target.dataset.id, renderSyncBadge);
+      if (tx) {
+        renderAll();
+        showToast(tx.status === 'paid' ? 'Marcado como pago!' : 'Marcado como pendente');
+      }
+    } else if (action === 'delete-tx') {
+      removeTransaction(target.dataset.id, renderSyncBadge);
+      renderAll();
+      showToast('Lançamento excluído');
+    } else if (action === 'edit-budget') {
+      openEditBudgetCategory(target.dataset.category);
+    } else if (action === 'edit-wallet') {
+      openEditWallet(target.dataset.id);
+    }
+  });
+}
+
+// ==================== BOOTSTRAP ====================
+document.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
+  document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+  bindEvents();
+  renderAll();
+
+  // Se já houver URL do Apps Script configurada, sincroniza automaticamente ao abrir
+  if (state.settings.appsScriptUrl?.trim()) {
+    const res = await syncWithSheets(renderSyncBadge);
+    if (res.ok) renderAll();
+  }
+});

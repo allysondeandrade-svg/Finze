@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#134f5c" />
+  <meta name="description" content="Finze — Controle pessoal de finanças integrado ao Google Sheets." />
+  <title>Finze — Finanças Pessoais</title>
+
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            finze: {
+              50:  '#eef6f7',
+              100: '#d4e8ec',
+              200: '#add3da',
+              300: '#7bb5c0',
+              400: '#45818e',
+              500: '#266775',
+              600: '#134f5c',
+              700: '#0f414c',
+              800: '#0c343d',
+              900: '#09272e',
+              950: '#05191e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-[#f2f6f7] dark:bg-[#050d10] text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-300">
+
+  <!-- Container Principal Mobile-First (Full-screen no celular, centralizado no desktop) -->
+  <div id="appRoot" class="relative mx-auto min-h-screen w-full max-w-[460px] bg-[#f6f9fa] dark:bg-[#071114] sm:border-x sm:border-slate-200/80 sm:dark:border-[#14282f] sm:shadow-2xl flex flex-col">
+
+    <!-- Cabeçalho Fixo -->
+    <header class="sticky top-0 z-20 px-5 pt-4 pb-3 bg-[#f6f9fa]/90 dark:bg-[#071114]/90 backdrop-blur-lg border-b border-slate-200/50 dark:border-[#13282e]/80 space-y-3">
+      <!-- Linha Superior: Marca/Saudação + Controles -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl finze-hero-gradient text-white flex items-center justify-center font-display font-extrabold text-sm shadow-sm shrink-0">
+            <span id="userAvatarInitial">F</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-finze-600 dark:text-finze-300">Finze</span>
+              <button id="syncStatusBtn" type="button" title="Sincronizar com Google Sheets" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:border-finze-400 transition">
+                <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="syncStatusText">Modo Local</span>
+              </button>
+            </div>
+            <h1 id="userGreeting" class="text-sm font-display font-bold text-slate-900 dark:text-white truncate mt-0.5">Olá, Você</h1>
+          </div>
+        </div>
+
+        <!-- Botões Rápidos: Privacidade, Tema Escuro e Configurações -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="privacyToggle" type="button" title="Ocultar ou mostrar valores" class="w-9 h-9 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-finze-600 dark:text-finze-300 flex items-center justify-center hover:border-finze-400 active:scale-95 transition">
+            <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+
+          <button id="themeToggle" type="button" title="Alternar tema claro/escuro" class="w-9 h-9 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] flex items-center justify-center hover:border-finze-400 active:scale-95 transition">
+            <i data-lucide="moon" class="w-4 h-4 text-finze-600 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 text-amber-400 hidden dark:block"></i>
+          </button>
+
+          <button id="openSettingsBtn" type="button" title="Configurações e Google Sheets" class="w-9 h-9 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-slate-600 dark:text-slate-300 flex items-center justify-center hover:border-finze-400 active:scale-95 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Seletor Interativo de Mês -->
+      <div class="flex items-center justify-between bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] rounded-2xl px-2 py-1.5 shadow-sm">
+        <button id="prevMonthBtn" type="button" aria-label="Mês anterior" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-finze-600 dark:hover:text-finze-300 hover:bg-finze-50 dark:hover:bg-[#132930] transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-finze-600 dark:text-finze-300"></i>
+          <span id="currentMonthLabel" class="text-xs font-display font-bold text-slate-900 dark:text-white">Dezembro 2026</span>
+        </div>
+        <button id="nextMonthBtn" type="button" aria-label="Próximo mês" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-finze-600 dark:hover:text-finze-300 hover:bg-finze-50 dark:hover:bg-[#132930] transition">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 px-5 pt-4 pb-28 space-y-5">
+
+      <!-- ==================== ABA 1: INÍCIO ==================== -->
+      <section id="tab-inicio" class="space-y-4">
+
+        <!-- Card Hero Finze: Balanço do Mês + Entradas vs Saídas -->
+        <div class="rounded-3xl finze-hero-gradient p-5 text-white shadow-lg shadow-finze-900/20 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-medium text-finze-100/85">Balanço do Mês</span>
+              <h2 id="monthBalanceDisplay" class="text-[28px] font-display font-extrabold tracking-tight text-white mt-0.5 sensitive-val">
+                R$ 0,00
+              </h2>
+            </div>
+            <span id="savingsRateBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-finze-50 backdrop-blur-sm">
+              <i data-lucide="sparkles" class="w-3 h-3"></i>
+              <span>0% poupado</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="p-3 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center shrink-0">
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="text-[11px] font-medium text-finze-100/80 block">Entradas</span>
+                <span id="totalIncomeDisplay" class="text-xs font-display font-bold text-emerald-300 sensitive-val truncate block">
+                  R$ 0,00
+                </span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-400/20 text-rose-300 flex items-center justify-center shrink-0">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="text-[11px] font-medium text-finze-100/80 block">Saídas</span>
+                <span id="totalExpenseDisplay" class="text-xs font-display font-bold text-rose-300 sensitive-val truncate block">
+                  R$ 0,00
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progresso do Teto de Gastos -->
+        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-4 border border-slate-200/75 dark:border-[#183138] shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="gauge" class="w-4 h-4 text-finze-600 dark:text-finze-300"></i>
+              <h3 class="text-xs font-display font-bold text-slate-900 dark:text-white">Teto de Gastos do Mês</h3>
+            </div>
+            <button type="button" data-tab="orcamentos" class="text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:underline">
+              Ajustar
+            </button>
+          </div>
+
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-[#132930] rounded-full overflow-hidden">
+            <div id="monthlyBudgetBar" class="h-full bg-finze-600 dark:bg-finze-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="monthlyBudgetText" class="font-medium text-slate-600 dark:text-slate-300 sensitive-val">
+              R$ 0,00 de R$ 0,00
+            </span>
+            <span id="monthlyBudgetRemaining" class="font-semibold text-emerald-600 dark:text-emerald-400 sensitive-val">
+              Restam R$ 0,00
+            </span>
+          </div>
+        </div>
+
+        <!-- Gastos por Categoria (Donut + Chips) -->
+        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-5 border border-slate-200/75 dark:border-[#183138] shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">Gastos por Categoria</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Toque em uma categoria para filtrar</p>
+            </div>
+            <button id="clearHomeCatFilter" type="button" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-finze-50 dark:bg-finze-900 text-finze-600 dark:text-finze-300">
+              Mostrar todas
+            </button>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg id="donutChartSvg" viewBox="0 0 100 100" class="w-full h-full -rotate-90 overflow-visible"></svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="text-[9px] uppercase tracking-wider font-semibold text-slate-400">Total</span>
+                <span id="donutCenterTotal" class="text-[11px] font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+                  R$ 0
+                </span>
+              </div>
+            </div>
+
+            <div id="categoryChipsGrid" class="flex-1 grid grid-cols-1 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Últimos Lançamentos -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <div>
+              <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">Últimos Lançamentos</h3>
+              <p class="text-[11px] text-slate-400">Toque no item para alternar Pago/Pendente</p>
+            </div>
+            <button type="button" data-tab="lancamentos" class="text-xs font-semibold text-finze-600 dark:text-finze-300 hover:underline">
+              Ver todos
+            </button>
+          </div>
+
+          <div id="homeTransactionsList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 2: LANÇAMENTOS ==================== -->
+      <section id="tab-lancamentos" class="hidden space-y-4">
+        <div>
+          <h2 class="text-lg font-display font-bold text-slate-900 dark:text-white">Lançamentos</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Histórico detalhado organizado por dia</p>
+        </div>
+
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchTxInput" type="text" placeholder="Buscar descrição, categoria ou meio..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-finze-400" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-type="all" class="type-pill px-3 py-1.5 rounded-full text-[11px] font-semibold bg-finze-600 text-white">Todos</button>
+          <button type="button" data-type="expense" class="type-pill px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]">Despesas</button>
+          <button type="button" data-type="income" class="type-pill px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]">Receitas</button>
+
+          <span class="h-4 w-[1px] bg-slate-300 dark:bg-[#1e3a42] mx-0.5"></span>
+
+          <button type="button" data-status="all" class="status-pill px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-finze-800 dark:bg-finze-200 text-white dark:text-finze-950">Status: Todos</button>
+          <button type="button" data-status="paid" class="status-pill px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]">Pagos</button>
+          <button type="button" data-status="pending" class="status-pill px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]">Pendentes</button>
+        </div>
+
+        <div id="groupedTransactionsList" class="space-y-4"></div>
+      </section>
+
+      <!-- ==================== ABA 3: ORÇAMENTOS ==================== -->
+      <section id="tab-orcamentos" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-display font-bold text-slate-900 dark:text-white">Orçamentos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tetos de gastos planejados por categoria</p>
+          </div>
+          <button id="editBudgetTotalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-finze-50 dark:bg-finze-900 text-finze-600 dark:text-finze-300 text-xs font-semibold flex items-center gap-1.5 hover:bg-finze-100 dark:hover:bg-finze-800 transition">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            Editar Metas
+          </button>
+        </div>
+
+        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-4 border border-slate-200/75 dark:border-[#183138] flex items-center justify-between">
+          <div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Planejado Total no Mês</span>
+            <p id="budgetPlanTotalLabel" class="text-base font-display font-bold text-slate-900 dark:text-white sensitive-val mt-0.5">R$ 0,00</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Comprometido</span>
+            <p id="budgetPlanUsedPct" class="text-base font-display font-bold text-finze-600 dark:text-finze-300 mt-0.5">0%</p>
+          </div>
+        </div>
+
+        <div id="categoryBudgetsList" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== ABA 4: CARTEIRAS ==================== -->
+      <section id="tab-carteiras" class="hidden space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-display font-bold text-slate-900 dark:text-white">Minhas Carteiras</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Onde você guarda e movimenta seu dinheiro</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Soma Total</span>
+            <span id="walletsTotalDisplay" class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+              R$ 0,00
+            </span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-finze-50 dark:bg-finze-900/50 border border-finze-200/80 dark:border-finze-700/50 p-3 flex items-start gap-2.5">
+          <i data-lucide="database" class="w-4 h-4 text-finze-600 dark:text-finze-300 shrink-0 mt-0.5"></i>
+          <p class="text-[11px] leading-relaxed text-finze-800 dark:text-finze-100">
+            <strong>Base Google Sheets:</strong> Seus saldos ficam sob seu controle e podem ser sincronizados automaticamente com sua planilha do Finze.
+          </p>
+        </div>
+
+        <div id="walletsListContainer" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- Barra de Navegação Inferior Fixa -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-20 bg-white/95 dark:bg-[#0b181c]/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-[#183138] px-2 pt-2 bottom-nav-safe">
+      <div class="grid grid-cols-5 items-center">
+        <button type="button" data-tab="inicio" class="nav-btn flex flex-col items-center gap-1 text-finze-600 dark:text-finze-300">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold">Início</span>
+        </button>
+
+        <button type="button" data-tab="lancamentos" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-finze-600 dark:hover:text-finze-300">
+          <i data-lucide="list-checks" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Lançamentos</span>
+        </button>
+
+        <div class="flex justify-center -mt-7">
+          <button id="openAddModalBtn" type="button" title="Novo lançamento" class="w-14 h-14 rounded-full finze-hero-gradient text-white shadow-lg shadow-finze-900/35 flex items-center justify-center hover:scale-105 active:scale-95 transition ring-4 ring-[#f6f9fa] dark:ring-[#071114]">
+            <i data-lucide="plus" class="w-6 h-6 stroke-[2.5]"></i>
+          </button>
+        </div>
+
+        <button type="button" data-tab="orcamentos" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-finze-600 dark:hover:text-finze-300">
+          <i data-lucide="pie-chart" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Orçamentos</span>
+        </button>
+
+        <button type="button" data-tab="carteiras" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-finze-600 dark:hover:text-finze-300">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Carteiras</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Notificação Toast -->
+    <div id="inAppToast" class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-2 transition-all duration-300">
+      <div class="px-4 py-2.5 rounded-full bg-finze-800 dark:bg-finze-100 text-white dark:text-finze-950 text-xs font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400 dark:text-finze-600"></i>
+        <span id="toastText">Salvo!</span>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Novo Lançamento -->
+    <div id="addTxModal" class="hidden fixed inset-0 z-40 flex flex-col justify-end items-center">
+      <div id="modalBackdrop" class="sheet-backdrop absolute inset-0 bg-black/55 backdrop-blur-sm opacity-0"></div>
+
+      <div id="modalPanel" class="sheet-panel relative z-10 w-full max-w-[460px] bg-white dark:bg-[#0d1c21] rounded-t-[32px] p-5 border-t border-slate-200 dark:border-[#183138] shadow-2xl translate-y-full max-h-[90vh] overflow-y-auto no-scrollbar">
+        <div class="w-10 h-1 bg-slate-300 dark:bg-[#23434d] rounded-full mx-auto mb-3"></div>
+
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-display font-bold text-slate-900 dark:text-white">Novo Lançamento</h3>
+          <button id="closeAddModalBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#132930] flex items-center justify-center text-slate-500 dark:text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="transactionForm" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-[#081316]">
+            <button type="button" id="typeExpenseBtn" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#0d1c21] text-rose-600 dark:text-rose-400 shadow-sm transition">
+              Despesa (Saída)
+            </button>
+            <button type="button" id="typeIncomeBtn" class="py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition">
+              Receita (Entrada)
+            </button>
+          </div>
+
+          <div>
+            <label for="txAmount" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor (R$)</label>
+            <input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-lg font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+          </div>
+
+          <div>
+            <label for="txTitle" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição</label>
+            <input id="txTitle" type="text" required placeholder="Ex: Mercado, Aluguel, Salário..." class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="txCategory" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
+              <select id="txCategory" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
+                <option value="Alimentação">Alimentação</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Lazer">Lazer</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Assinaturas">Assinaturas</option>
+                <option value="Outros">Outros</option>
+                <option value="Renda">Salário / Renda</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="txMethod" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Meio / Carteira</label>
+              <select id="txMethod" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
+                <option value="Pix">Pix</option>
+                <option value="Débito">Débito</option>
+                <option value="Crédito">Crédito</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="VR">VR (Vale-Refeição)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="txDate" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data</label>
+              <input id="txDate" type="date" required class="w-full px-3 py-2 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+            </div>
+
+            <div>
+              <label for="txStatus" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+              <select id="txStatus" class="w-full px-3 py-2 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
+                <option value="paid">Já pago / Recebido</option>
+                <option value="pending">A pagar / Pendente</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl finze-hero-gradient hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-finze-900/25 transition active:scale-[0.99]">
+            Salvar no Finze
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Secundário: Editar Saldo de Carteira ou Meta de Orçamento -->
+    <div id="editValueModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
+      <div class="w-full max-w-[380px] rounded-3xl bg-white dark:bg-[#0d1c21] p-5 border border-slate-200 dark:border-[#183138] shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="editModalTitle" class="text-sm font-display font-bold text-slate-900 dark:text-white">Ajustar Valor</h3>
+          <button id="closeEditModalBtn" type="button" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-[#132930] flex items-center justify-center text-slate-500 dark:text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="editModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Informe o novo valor manual em R$:</p>
+        <input id="editModalInput" type="number" step="0.01" min="0" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-base font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+        <div class="flex gap-2">
+          <button id="cancelEditModalBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#132930] text-xs font-semibold text-slate-700 dark:text-slate-300">Cancelar</button>
+          <button id="saveEditModalBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-finze-600 hover:bg-finze-700 text-white text-xs font-bold transition">Salvar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Configurações & Integração Google Sheets -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
+      <div class="w-full max-w-[400px] rounded-3xl bg-white dark:bg-[#0d1c21] p-5 border border-slate-200 dark:border-[#183138] shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-finze-600/15 dark:bg-finze-400/15 text-finze-600 dark:text-finze-300 flex items-center justify-center">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">Configurações do Finze</h3>
+          </div>
+          <button id="closeSettingsBtn" type="button" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-[#132930] flex items-center justify-center text-slate-500 dark:text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="settingsForm" class="space-y-3.5">
+          <div>
+            <label for="settingsNameInput" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Seu Nome</label>
+            <input id="settingsNameInput" type="text" placeholder="Ex: Allysson" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+          </div>
+
+          <div>
+            <label for="settingsScriptUrlInput" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              URL do Web App (Google Apps Script)
+            </label>
+            <input id="settingsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+            <p class="text-[10px] text-slate-400 mt-1">
+              Cole a URL publicada pelo arquivo <code class="text-finze-500 dark:text-finze-300">apps-script/Code.gs</code> na sua planilha.
+            </p>
+          </div>
+
+          <a id="openSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-finze-50 dark:bg-finze-900/50 border border-finze-200/70 dark:border-finze-700/50 text-xs font-semibold text-finze-700 dark:text-finze-200 hover:bg-finze-100 dark:hover:bg-finze-900 transition">
+            <span class="flex items-center gap-2">
+              <i data-lucide="sheet" class="w-4 h-4"></i>
+              Abrir Planilha no Google Sheets
+            </span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+
+          <button type="submit" class="w-full py-3 rounded-2xl finze-hero-gradient text-white text-xs font-bold shadow-md transition active:scale-[0.99]">
+            Salvar Configurações
+          </button>
+        </form>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-[#183138]">
+          <button id="resetDemoDataBtn" type="button" class="w-full py-2 rounded-xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition">
+            Restaurar dados locais de exemplo
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+// ============================================================================
+// Finze — Renderização da Interface (UI)
+// ============================================================================
+
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT } from './config.js';
+import {
+  state,
+  getCurrentMonthLabel,
+  getMonthTransactions,
+  getTotalPlannedBudget,
+} from './store.js';
+
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function formatBRL(val) {
+  return Number(val || 0).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+}
+
+export function formatDateLabel(isoDate) {
+  if (!isoDate) return '';
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterdayDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+  const [, m, d] = isoDate.split('-');
+  const monthLabel = MONTH_SHORT[parseInt(m, 10) - 1] || m;
+
+  if (isoDate === today) return `Hoje, ${d} ${monthLabel}`;
+  if (isoDate === yesterdayDate) return `Ontem, ${d} ${monthLabel}`;
+  return `${d} ${monthLabel}`;
+}
+
+export function applyPrivacyMode() {
+  document.querySelectorAll('.sensitive-val').forEach((el) => {
+    el.classList.toggle('privacy-blur', state.privacyMode);
+    el.classList.toggle('privacy-clear', !state.privacyMode);
+  });
+}
+
+export function renderHeader() {
+  const name = state.settings.userName || 'Você';
+  const greetingEl = document.getElementById('userGreeting');
+  const avatarEl = document.getElementById('userAvatarInitial');
+  if (greetingEl) greetingEl.textContent = `Olá, ${name}`;
+  if (avatarEl) avatarEl.textContent = name.trim().charAt(0).toUpperCase() || 'F';
+
+  const monthEl = document.getElementById('currentMonthLabel');
+  if (monthEl) monthEl.textContent = getCurrentMonthLabel();
+
+  renderSyncBadge();
+}
+
+export function renderSyncBadge() {
+  const dot = document.getElementById('syncStatusDot');
+  const text = document.getElementById('syncStatusText');
+  if (!dot || !text) return;
+
+  const map = {
+    local: { dotClass: 'bg-amber-400', label: 'Modo Local' },
+    idle: { dotClass: 'bg-finze-300', label: 'Google Sheets' },
+    syncing: { dotClass: 'bg-sky-400 sync-pulse', label: 'Sincronizando...' },
+    synced: { dotClass: 'bg-emerald-400', label: 'Sheets Sincronizado' },
+    error: { dotClass: 'bg-rose-400', label: 'Erro no Sync' },
+  };
+
+  const info = map[state.syncStatus] || map.local;
+  dot.className = `w-2 h-2 rounded-full ${info.dotClass}`;
+  text.textContent = info.label;
+}
+
+export function renderSummaryAndBudget() {
+  const txs = getMonthTransactions();
+  const totalIncome = txs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+  const totalExpense = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+  const balance = totalIncome - totalExpense;
+
+  document.getElementById('monthBalanceDisplay').textContent = formatBRL(balance);
+  document.getElementById('totalIncomeDisplay').textContent = formatBRL(totalIncome);
+  document.getElementById('totalExpenseDisplay').textContent = formatBRL(totalExpense);
+
+  const savedPct = totalIncome > 0 ? Math.max(0, Math.round((balance / totalIncome) * 100)) : 0;
+  document.getElementById('savingsRateBadge').innerHTML = `
+    <i data-lucide="sparkles" class="w-3 h-3"></i>
+    <span>${savedPct}% poupado</span>
+  `;
+
+  // Teto de gastos
+  const totalBudget = getTotalPlannedBudget();
+  const pctUsed = totalBudget > 0 ? Math.min(100, Math.round((totalExpense / totalBudget) * 100)) : 0;
+  const remaining = totalBudget - totalExpense;
+
+  const bar = document.getElementById('monthlyBudgetBar');
+  bar.style.width = `${pctUsed}%`;
+  bar.className = `h-full rounded-full transition-all duration-500 ${
+    pctUsed >= 95 ? 'bg-rose-500' : pctUsed >= 75 ? 'bg-amber-500' : 'bg-finze-600 dark:bg-finze-400'
+  }`;
+
+  document.getElementById('monthlyBudgetText').textContent = `${formatBRL(totalExpense)} de ${formatBRL(totalBudget)}`;
+  const remEl = document.getElementById('monthlyBudgetRemaining');
+  if (remaining >= 0) {
+    remEl.textContent = `Restam ${formatBRL(remaining)}`;
+    remEl.className = 'font-semibold text-emerald-600 dark:text-emerald-400 sensitive-val';
+  } else {
+    remEl.textContent = `Excedeu ${formatBRL(Math.abs(remaining))}`;
+    remEl.className = 'font-semibold text-rose-600 dark:text-rose-400 sensitive-val';
+  }
+}
+
+export function renderDonutAndCategories() {
+  const txs = getMonthTransactions().filter((t) => t.type === 'expense');
+  const totalExpense = txs.reduce((s, t) => s + Number(t.amount), 0);
+
+  const totalsByCat = EXPENSE_CATEGORIES.map((cat) => {
+    const val = txs.filter((t) => t.category === cat).reduce((s, t) => s + Number(t.amount), 0);
+    return { category: cat, amount: val, meta: CATEGORY_META[cat] || CATEGORY_META.Outros };
+  })
+    .filter((item) => item.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+
+  document.getElementById('donutCenterTotal').textContent =
+    totalExpense >= 1000
+      ? `R$ ${(totalExpense / 1000).toFixed(1).replace('.', ',')}k`
+      : formatBRL(totalExpense);
+
+  const svg = document.getElementById('donutChartSvg');
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  let cumulativePercent = 0;
+
+  if (totalExpense === 0) {
+    svg.innerHTML = `<circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="currentColor" class="text-slate-200 dark:text-finze-900" stroke-width="14" />`;
+  } else {
+    svg.innerHTML = totalsByCat
+      .map((item) => {
+        const pct = item.amount / totalExpense;
+        const dashArray = `${pct * circumference} ${circumference}`;
+        const dashOffset = -cumulativePercent * circumference;
+        cumulativePercent += pct;
+        const isSelected = state.selectedCategoryFilter === item.category;
+        return `
+          <circle
+            cx="50" cy="50" r="${radius}"
+            fill="transparent"
+            stroke="${item.meta.hex}"
+            stroke-width="${isSelected ? 17 : 13}"
+            stroke-dasharray="${dashArray}"
+            stroke-dashoffset="${dashOffset}"
+            class="cursor-pointer transition-all duration-300"
+            data-action="filter-category"
+            data-category="${escapeHtml(item.category)}"
+          />
+        `;
+      })
+      .join('');
+  }
+
+  const clearBtn = document.getElementById('clearHomeCatFilter');
+  clearBtn.classList.toggle('hidden', !state.selectedCategoryFilter);
+
+  const grid = document.getElementById('categoryChipsGrid');
+  grid.innerHTML =
+    totalsByCat
+      .slice(0, 4)
+      .map((item) => {
+        const isSelected = state.selectedCategoryFilter === item.category;
+        const pct = totalExpense > 0 ? Math.round((item.amount / totalExpense) * 100) : 0;
+        return `
+          <button type="button"
+            data-action="filter-category"
+            data-category="${escapeHtml(item.category)}"
+            class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border text-left transition ${
+              isSelected
+                ? 'border-finze-400 bg-finze-50 dark:bg-finze-900/70'
+                : 'border-slate-100 dark:border-[#183138] bg-slate-50/80 dark:bg-[#091519] hover:border-finze-300/60'
+            }">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.meta.hex}"></span>
+              <span class="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">${escapeHtml(item.category)}</span>
+            </div>
+            <div class="text-right shrink-0 ml-1">
+              <span class="text-[11px] font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(item.amount)}</span>
+              <span class="text-[9px] text-slate-400 ml-0.5">${pct}%</span>
+            </div>
+          </button>
+        `;
+      })
+      .join('') || `<p class="text-[11px] text-slate-400">Nenhum gasto anotado neste mês.</p>`;
+}
+
+function buildTransactionCardHTML(tx, allowDelete = true) {
+  const meta = CATEGORY_META[tx.category] || CATEGORY_META.Outros;
+  const isIncome = tx.type === 'income';
+  const isPaid = tx.status === 'paid';
+  const safeId = escapeHtml(tx.id);
+
+  return `
+    <div class="group flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] shadow-sm transition hover:border-finze-300 dark:hover:border-finze-500/60">
+      <div data-action="toggle-status" data-id="${safeId}" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+        <div class="w-10 h-10 rounded-2xl ${meta.bg} ${meta.text} flex items-center justify-center shrink-0">
+          <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(tx.title)}</p>
+          <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#132930] text-slate-600 dark:text-slate-300">${escapeHtml(tx.method)}</span>
+            <span class="text-[10px] text-slate-400">• ${formatDateLabel(tx.date)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 ml-2">
+        <div data-action="toggle-status" data-id="${safeId}" class="text-right cursor-pointer">
+          <span class="text-xs font-display font-bold block sensitive-val ${
+            isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'
+          }">
+            ${isIncome ? '+' : '-'} ${formatBRL(tx.amount)}
+          </span>
+          <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold ${
+            isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+          }">
+            <i data-lucide="${isPaid ? 'check-circle-2' : 'clock'}" class="w-2.5 h-2.5"></i>
+            ${isPaid ? (isIncome ? 'Recebido' : 'Pago') : 'Pendente'}
+          </span>
+        </div>
+
+        ${
+          allowDelete
+            ? `<button type="button" data-action="delete-tx" data-id="${safeId}" title="Excluir lançamento" class="w-7 h-7 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+}
+
+export function renderHomeTransactions() {
+  let txs = getMonthTransactions();
+  if (state.selectedCategoryFilter) {
+    txs = txs.filter((t) => t.category === state.selectedCategoryFilter);
+  }
+
+  const container = document.getElementById('homeTransactionsList');
+  container.innerHTML = txs.length
+    ? txs.slice(0, 6).map((t) => buildTransactionCardHTML(t, true)).join('')
+    : `<div class="rounded-2xl bg-white dark:bg-[#0d1c21] p-6 text-center border border-dashed border-slate-200 dark:border-[#183138]">
+         <p class="text-xs text-slate-400">Nenhum lançamento encontrado para este filtro.</p>
+       </div>`;
+}
+
+export function renderGroupedTransactions() {
+  const q = state.searchQuery.toLowerCase().trim();
+  const filtered = getMonthTransactions().filter((t) => {
+    const matchType = state.filterType === 'all' || t.type === state.filterType;
+    const matchStatus = state.filterStatus === 'all' || t.status === state.filterStatus;
+    const matchQuery =
+      !q ||
+      t.title.toLowerCase().includes(q) ||
+      t.category.toLowerCase().includes(q) ||
+      t.method.toLowerCase().includes(q);
+    return matchType && matchStatus && matchQuery;
+  });
+
+  const container = document.getElementById('groupedTransactionsList');
+  if (!filtered.length) {
+    container.innerHTML = `<p class="text-xs text-center text-slate-400 py-8">Nenhum lançamento encontrado.</p>`;
+    return;
+  }
+
+  const groups = {};
+  filtered.forEach((tx) => {
+    if (!groups[tx.date]) groups[tx.date] = [];
+    groups[tx.date].push(tx);
+  });
+
+  container.innerHTML = Object.keys(groups)
+    .sort()
+    .reverse()
+    .map(
+      (dateKey) => `
+      <div class="space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">${formatDateLabel(dateKey)}</p>
+        <div class="space-y-2">
+          ${groups[dateKey].map((tx) => buildTransactionCardHTML(tx, true)).join('')}
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+export function renderBudgetsTab() {
+  const txs = getMonthTransactions().filter((t) => t.type === 'expense');
+  const totalPlanned = getTotalPlannedBudget();
+  const totalSpent = txs.reduce((s, t) => s + Number(t.amount), 0);
+  const totalPct = totalPlanned > 0 ? Math.round((totalSpent / totalPlanned) * 100) : 0;
+
+  document.getElementById('budgetPlanTotalLabel').textContent = formatBRL(totalPlanned);
+  document.getElementById('budgetPlanUsedPct').textContent = `${totalPct}%`;
+
+  const container = document.getElementById('categoryBudgetsList');
+  container.innerHTML = Object.keys(state.categoryLimits)
+    .map((cat) => {
+      const limit = Number(state.categoryLimits[cat] || 0);
+      const spent = txs.filter((t) => t.category === cat).reduce((s, t) => s + Number(t.amount), 0);
+      const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+      const barWidth = Math.min(100, pct);
+      const meta = CATEGORY_META[cat] || CATEGORY_META.Outros;
+
+      let barColor = 'bg-finze-500 dark:bg-finze-400';
+      let badgeColor = 'text-finze-600 dark:text-finze-300 bg-finze-50 dark:bg-finze-900/70';
+      if (pct >= 100) {
+        barColor = 'bg-rose-500';
+        badgeColor = 'text-rose-600 dark:text-rose-400 bg-rose-500/15';
+      } else if (pct >= 75) {
+        barColor = 'bg-amber-500';
+        badgeColor = 'text-amber-600 dark:text-amber-400 bg-amber-500/15';
+      }
+
+      return `
+        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-4 border border-slate-200/75 dark:border-[#183138] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl ${meta.bg} ${meta.text} flex items-center justify-center">
+                <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(cat)}</h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 sensitive-val">
+                  ${formatBRL(spent)} de ${formatBRL(limit)}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}">${pct}%</span>
+              <button type="button" data-action="edit-budget" data-category="${escapeHtml(cat)}" title="Editar teto de ${escapeHtml(cat)}" class="w-7 h-7 rounded-xl bg-slate-100 dark:bg-[#132930] text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-finze-600 hover:text-white transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-2 bg-slate-100 dark:bg-[#132930] rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+export function renderWalletsTab() {
+  const totalWallets = state.wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
+  document.getElementById('walletsTotalDisplay').textContent = formatBRL(totalWallets);
+
+  const container = document.getElementById('walletsListContainer');
+  container.innerHTML = state.wallets
+    .map(
+      (w) => `
+      <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-4 border border-slate-200/75 dark:border-[#183138] flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-finze-600/10 dark:bg-finze-400/15 text-finze-600 dark:text-finze-300 flex items-center justify-center shrink-0">
+            <i data-lucide="${escapeHtml(w.icon || 'wallet')}" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(w.name)}</h4>
+            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(w.note)}</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 ml-2">
+          <span class="text-xs font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+            ${formatBRL(w.balance)}
+          </span>
+          <button type="button" data-action="edit-wallet" data-id="${escapeHtml(w.id)}" title="Ajustar saldo manualmente" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#132930] text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-finze-600 hover:text-white transition">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+export function renderAll() {
+  renderHeader();
+  renderSummaryAndBudget();
+  renderDonutAndCategories();
+  renderHomeTransactions();
+  renderGroupedTransactions();
+  renderBudgetsTab();
+  renderWalletsTab();
+  applyPrivacyMode();
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+}

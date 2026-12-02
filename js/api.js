@@ -33,12 +33,15 @@ export function loadLocalData() {
       return seed;
     }
     const parsed = JSON.parse(raw);
+    const defaultById = Object.fromEntries(DEFAULT_CARDS.map((c) => [c.id, c]));
+    const cards =
+      Array.isArray(parsed.cards) && parsed.cards.length > 0
+        ? parsed.cards.map((c) => (defaultById[c.id] ? { ...c, ...defaultById[c.id] } : c))
+        : DEFAULT_CARDS.map((c) => ({ ...c }));
+
     return {
       categoryLimits: parsed.categoryLimits || createSeedData().categoryLimits,
-      cards:
-        Array.isArray(parsed.cards) && parsed.cards.length > 0
-          ? parsed.cards
-          : DEFAULT_CARDS.map((c) => ({ ...c })),
+      cards,
       cardItems: Array.isArray(parsed.cardItems) ? parsed.cardItems : [],
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     };

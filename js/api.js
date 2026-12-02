@@ -10,7 +10,7 @@ export function loadSettings() {
     const parsed = raw ? JSON.parse(raw) : {};
     return {
       userName: parsed.userName || 'Allyson',
-      appsScriptUrl: parsed.appsScriptUrl ?? APP_CONFIG.defaultAppsScriptUrl,
+      appsScriptUrl: parsed.appsScriptUrl || APP_CONFIG.defaultAppsScriptUrl,
     };
   } catch {
     return {
@@ -61,14 +61,15 @@ export function resetLocalData() {
 }
 
 /**
- * Busca todos os dados da planilha Google Sheets via Apps Script Web App.
+ * Verifica conexão com a planilha Google Sheets via Apps Script (aba padrão: "Dez").
  */
-export async function fetchFromSheets(appsScriptUrl) {
+export async function fetchFromSheets(appsScriptUrl, sheetName = APP_CONFIG.defaultSheetName || 'Dez') {
   if (!appsScriptUrl) {
     return { ok: false, reason: 'no_url' };
   }
 
-  const url = `${appsScriptUrl}${appsScriptUrl.includes('?') ? '&' : '?'}action=getAll&_t=${Date.now()}`;
+  const sep = appsScriptUrl.includes('?') ? '&' : '?';
+  const url = `${appsScriptUrl}${sep}action=getSheet&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
   const response = await fetch(url, { method: 'GET' });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);

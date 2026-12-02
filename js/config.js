@@ -8,9 +8,10 @@ export const APP_CONFIG = {
   spreadsheetId: '1YU8kpzQZgTI8IOMHohBQkQ3b0RXKqTrJ0BB9FvypjSg',
   spreadsheetUrl:
     'https://docs.google.com/spreadsheets/d/1YU8kpzQZgTI8IOMHohBQkQ3b0RXKqTrJ0BB9FvypjSg/edit?gid=2039880830#gid=2039880830',
-  // Cole aqui a URL do seu Web App do Google Apps Script depois de publicar,
-  // ou configure diretamente pelo botão de Configurações dentro do aplicativo.
-  defaultAppsScriptUrl: '',
+  // URL do Web App do Google Apps Script publicada para a planilha do Finze
+  defaultAppsScriptUrl:
+    'https://script.google.com/macros/s/AKfycbzz8gJs6HZi5pSfH11W8cPhI0-PKKQNDhzu5sdV3Ah3twxUybeYJe8E17led8OLjkpV/exec',
+  defaultSheetName: 'Dez',
   storageKeys: {
     data: 'finze_data_v1',
     settings: 'finze_settings_v1',

@@ -80,6 +80,13 @@ async function syncMutation(action, payload, onSyncChange) {
     return;
   }
 
+  // Enquanto a estrutura de colunas da aba "Dez" está sendo definida,
+  // mantemos as alterações salvas localmente sem enviar ações ainda não mapeadas.
+  if (action !== 'ensureSheet' && action !== 'appendRow') {
+    onSyncChange?.();
+    return;
+  }
+
   state.syncStatus = 'syncing';
   onSyncChange?.();
 

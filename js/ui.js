@@ -374,30 +374,42 @@ export function renderCardsTab() {
   const summaryEl = document.getElementById('cardsOwnerSummary');
   if (summaryEl) {
     const overallOwnerTotals = Object.fromEntries(CARD_OWNERS.map((o) => [o.id, 0]));
+    const unpaidOwnerTotals = Object.fromEntries(CARD_OWNERS.map((o) => [o.id, 0]));
     state.cards.forEach((card) => {
       const cardOwnerTotals = getCardOwnerTotals(card.id);
+      const isPaid = isCardPaidInCurrentMonth(card.id);
       CARD_OWNERS.forEach((owner) => {
-        overallOwnerTotals[owner.id] += Number(cardOwnerTotals[owner.id] || 0);
+        const val = Number(cardOwnerTotals[owner.id] || 0);
+        overallOwnerTotals[owner.id] += val;
+        if (!isPaid) {
+          unpaidOwnerTotals[owner.id] += val;
+        }
       });
     });
 
     summaryEl.innerHTML = `
-      <div class="flex items-center justify-between">
-        <h3 class="text-xs font-display font-bold text-slate-900 dark:text-white">Resumo</h3>
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total por pessoa</span>
+      <div class="grid grid-cols-12 gap-2 items-center">
+        <h3 class="col-span-5 text-xs font-display font-bold text-slate-900 dark:text-white">Resumo</h3>
+        <span class="col-span-4 text-right text-[10px] font-semibold uppercase tracking-wider text-slate-400">Falta Pagar</span>
+        <span class="col-span-3 text-right text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total</span>
       </div>
       <div class="space-y-1.5">
-        ${CARD_OWNERS.map(
-          (owner) => `
-          <div class="flex items-center justify-between text-xs">
-            <div class="flex items-center gap-2 min-w-0">
+        ${CARD_OWNERS.map((owner) => {
+          const unpaid = unpaidOwnerTotals[owner.id] || 0;
+          const total = overallOwnerTotals[owner.id] || 0;
+          return `
+          <div class="grid grid-cols-12 gap-2 items-center text-xs">
+            <div class="col-span-5 flex items-center gap-2 min-w-0">
               <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${owner.hex}"></span>
               <span class="font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(owner.label)}</span>
             </div>
-            <span class="font-display font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(overallOwnerTotals[owner.id] || 0)}</span>
+            <span class="col-span-4 text-right font-display font-bold sensitive-val ${
+              unpaid > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
+            }">${formatBRL(unpaid)}</span>
+            <span class="col-span-3 text-right font-display font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(total)}</span>
           </div>
-        `
-        ).join('')}
+        `;
+        }).join('')}
       </div>
     `;
   }

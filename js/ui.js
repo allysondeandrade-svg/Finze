@@ -466,8 +466,13 @@ export function renderCardsTab() {
         `
         : `<p class="text-[11px] text-center text-slate-400 py-2">Nenhum lançamento nesta fatura.</p>`;
 
+      const isPaid = isCardPaidInCurrentMonth(card.id);
       return `
-        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] shadow-sm overflow-hidden transition">
+        <div class="rounded-3xl ${
+          isPaid
+            ? 'bg-slate-100/90 dark:bg-[#0a1418] border-slate-200/80 dark:border-[#14252b] opacity-75'
+            : 'bg-white dark:bg-[#0d1c21] border-slate-200/75 dark:border-[#183138]'
+        } border shadow-sm overflow-hidden transition">
           <div data-action="toggle-card" data-id="${safeId}" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[#102329] transition">
             <div class="flex items-center gap-3 min-w-0">
               ${
@@ -564,8 +569,13 @@ export function renderFixedExpensesTab() {
     .map((item) => {
       const dayLabel = String(item.dueDay || 1).padStart(2, '0');
       const safeId = escapeHtml(item.id);
+      const isPaid = isFixedExpensePaidInCurrentMonth(item.id);
       return `
-        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] shadow-sm overflow-hidden transition">
+        <div class="rounded-3xl ${
+          isPaid
+            ? 'bg-slate-100/90 dark:bg-[#0a1418] border-slate-200/80 dark:border-[#14252b] opacity-75'
+            : 'bg-white dark:bg-[#0d1c21] border-slate-200/75 dark:border-[#183138]'
+        } border shadow-sm overflow-hidden transition">
           <div class="p-3.5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-11 h-11 rounded-2xl bg-finze-600 dark:bg-finze-500 text-white flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm">

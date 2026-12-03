@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=6';
+import { MONTH_NAMES } from './config.js?v=8';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,7 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=6';
+} from './api.js?v=8';
 
 const now = new Date();
 const initialData = loadLocalData();
@@ -43,6 +43,7 @@ export const state = {
   categoryLimits: initialData.categoryLimits,
   cards: initialData.cards,
   cardItems: initialData.cardItems,
+  fixedExpenses: initialData.fixedExpenses,
   transactions: initialData.transactions,
 };
 
@@ -297,6 +298,54 @@ export function removeCardItem(itemId, onSyncChange) {
   syncMutation('deleteCardItem', { id: itemId }, onSyncChange);
 }
 
+export function getFixedExpensesForCurrentMonth() {
+  const targetMonthId = getCurrentMonthId();
+  return state.fixedExpenses
+    .filter((item) => {
+      const startOk = monthDiff(item.startMonthId || '2000-01', targetMonthId) >= 0;
+      const notDeleted = !item.deletedFromMonthId || monthDiff(targetMonthId, item.deletedFromMonthId) > 0;
+      return startOk && notDeleted;
+    })
+    .sort((a, b) => Number(a.dueDay || 1) - Number(b.dueDay || 1));
+}
+
+export function getFixedExpensesTotalForCurrentMonth() {
+  return getFixedExpensesForCurrentMonth().reduce((sum, item) => sum + Number(item.amount || 0), 0);
+}
+
+export function addFixedExpense({ dueDay, name, amount }, onSyncChange) {
+  const currentMonthId = getCurrentMonthId();
+  const safeDay = Math.max(1, Math.min(31, parseInt(dueDay, 10) || 1));
+  const item = {
+    id: `fexp_${Date.now()}`,
+    dueDay: safeDay,
+    name: name.trim(),
+    amount: Number(amount),
+    startMonthId: currentMonthId,
+  };
+  state.fixedExpenses.push(item);
+  persistLocal();
+  syncMutation('addFixedExpense', item, onSyncChange);
+  return item;
+}
+
+export function removeFixedExpense(expenseId, onSyncChange) {
+  const idx = state.fixedExpenses.findIndex((item) => String(item.id) === String(expenseId));
+  if (idx === -1) return;
+
+  const item = state.fixedExpenses[idx];
+  const currentMonthId = getCurrentMonthId();
+
+  if (monthDiff(item.startMonthId || '2000-01', currentMonthId) <= 0) {
+    state.fixedExpenses.splice(idx, 1);
+  } else {
+    item.deletedFromMonthId = currentMonthId;
+  }
+
+  persistLocal();
+  syncMutation('deleteFixedExpense', { id: expenseId, monthId: currentMonthId }, onSyncChange);
+}
+
 export function updateUserSettings(newSettings) {
   state.settings = {
     ...state.settings,
@@ -311,5 +360,6 @@ export function restoreDemoData() {
   state.categoryLimits = seed.categoryLimits;
   state.cards = seed.cards;
   state.cardItems = seed.cardItems;
+  state.fixedExpenses = seed.fixedExpenses;
   state.transactions = seed.transactions;
 }

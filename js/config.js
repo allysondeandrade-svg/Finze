@@ -214,6 +214,19 @@ export const DEFAULT_CARDS = [
   },
 ];
 
+// Despesas fixas mensais iniciais (ordenadas por dia de vencimento)
+export const DEFAULT_FIXED_EXPENSES = [
+  { id: 'fexp_violao', dueDay: 5, name: 'Aula de Violão', amount: 190, startMonthId: '2000-01' },
+  { id: 'fexp_contador', dueDay: 10, name: 'Contador', amount: 100, startMonthId: '2000-01' },
+  { id: 'fexp_academia', dueDay: 30, name: 'Academia', amount: 135, startMonthId: '2000-01' },
+  { id: 'fexp_dentista', dueDay: 30, name: 'Dentista', amount: 300, startMonthId: '2000-01' },
+  { id: 'fexp_racao', dueDay: 30, name: 'Ração', amount: 150, startMonthId: '2000-01' },
+  { id: 'fexp_aluguel', dueDay: 30, name: 'Aluguel', amount: 500, startMonthId: '2000-01' },
+  { id: 'fexp_luz', dueDay: 30, name: 'Luz', amount: 200, startMonthId: '2000-01' },
+  { id: 'fexp_comida', dueDay: 30, name: 'Comida', amount: 500, startMonthId: '2000-01' },
+  { id: 'fexp_aluguel_escritorio', dueDay: 30, name: 'Aluguel Escritório', amount: 475, startMonthId: '2000-01' },
+];
+
 // Dados iniciais de demonstração (carregados apenas no primeiro uso local)
 export function createSeedData() {
   const now = new Date();
@@ -239,6 +252,7 @@ export function createSeedData() {
     },
     cards: DEFAULT_CARDS.map((c) => ({ ...c })),
     cardItems: [],
+    fixedExpenses: DEFAULT_FIXED_EXPENSES.map((e) => ({ ...e })),
     transactions: [
       { id: 'tx_101', monthId: currentMonthId, date: todayIso, title: 'Aluguel + Condomínio', category: 'Moradia', method: 'Pix', amount: 1250.00, type: 'expense', status: 'paid' },
       { id: 'tx_102', monthId: currentMonthId, date: todayIso, title: 'Supermercado Mensal', category: 'Alimentação', method: 'VR', amount: 520.00, type: 'expense', status: 'paid' },

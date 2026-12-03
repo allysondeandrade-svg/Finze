@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=6';
+import { APP_CONFIG } from './config.js?v=8';
 import {
   state,
   shiftMonth,
@@ -13,19 +13,22 @@ import {
   toggleCardExpanded,
   addCardItem,
   removeCardItem,
+  addFixedExpense,
+  removeFixedExpense,
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=6';
+} from './store.js?v=8';
 import {
   renderAll,
   renderDonutAndCategories,
   renderHomeTransactions,
   renderGroupedTransactions,
+  renderFixedExpensesTab,
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=7';
+} from './ui.js?v=8';
 
 let toastTimeout = null;
 let currentEditAction = null;
@@ -103,8 +106,9 @@ function toggleTheme() {
 // ==================== NAVEGAÇÃO DE ABAS ====================
 function switchTab(tabName) {
   state.activeTab = tabName;
-  ['inicio', 'lancamentos', 'orcamentos', 'cartoes'].forEach((t) => {
-    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+  ['inicio', 'lancamentos', 'orcamentos', 'despesas', 'cartoes'].forEach((t) => {
+    const el = document.getElementById(`tab-${t}`);
+    if (el) el.classList.toggle('hidden', t !== tabName);
   });
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -456,6 +460,40 @@ function bindEvents() {
     openEditBudgetCategory('Alimentação');
   });
 
+  // Modal de adicionar despesa fixa
+  const openFixedExpenseModal = () => {
+    document.getElementById('fixedExpenseForm').reset();
+    document.getElementById('fixedExpenseDay').value = '30';
+    document.getElementById('fixedExpenseModal').classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+    setTimeout(() => document.getElementById('fixedExpenseName').focus(), 40);
+  };
+  const closeFixedExpenseModal = () => {
+    document.getElementById('fixedExpenseModal').classList.add('hidden');
+  };
+
+  document.getElementById('openAddFixedExpenseBtn').addEventListener('click', openFixedExpenseModal);
+  document.getElementById('closeFixedExpenseModalBtn').addEventListener('click', closeFixedExpenseModal);
+  document.getElementById('cancelFixedExpenseModalBtn').addEventListener('click', closeFixedExpenseModal);
+  document.getElementById('fixedExpenseForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const dueDay = parseInt(document.getElementById('fixedExpenseDay').value, 10);
+    const name = document.getElementById('fixedExpenseName').value.trim();
+    const amount = parseCurrencyInput(document.getElementById('fixedExpenseAmount').value);
+
+    if (!name || isNaN(dueDay) || dueDay < 1 || dueDay > 31 || isNaN(amount) || amount <= 0) {
+      showToast('Preencha dia, despesa e valor válidos');
+      return;
+    }
+
+    addFixedExpense({ dueDay, name, amount }, renderSyncBadge);
+    closeFixedExpenseModal();
+    renderFixedExpensesTab();
+    applyPrivacyMode();
+    if (window.lucide) window.lucide.createIcons();
+    showToast('Despesa adicionada!');
+  });
+
   document.getElementById('saveEditModalBtn').addEventListener('click', () => {
     const newVal = parseCurrencyInput(document.getElementById('editModalInput').value);
     if (isNaN(newVal) || newVal < 0 || !currentEditAction) return;
@@ -508,6 +546,12 @@ function bindEvents() {
       applyPrivacyMode();
       if (window.lucide) window.lucide.createIcons();
       showToast('Item removido da fatura');
+    } else if (action === 'delete-fixed-expense') {
+      removeFixedExpense(target.dataset.id, renderSyncBadge);
+      renderFixedExpensesTab();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('Despesa removida a partir deste mês');
     }
   });
 }

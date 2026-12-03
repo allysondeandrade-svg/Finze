@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=6';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=8';
 import {
   state,
   getCurrentMonthLabel,
@@ -11,7 +11,9 @@ import {
   getCardItemsForCurrentMonth,
   getCardTotalForCurrentMonth,
   getCardOwnerTotals,
-} from './store.js?v=6';
+  getFixedExpensesForCurrentMonth,
+  getFixedExpensesTotalForCurrentMonth,
+} from './store.js?v=8';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -525,6 +527,58 @@ export function renderCardsTab() {
     .join('');
 }
 
+export function renderFixedExpensesTab() {
+  const expenses = getFixedExpensesForCurrentMonth();
+  const total = getFixedExpensesTotalForCurrentMonth();
+
+  const totalEl = document.getElementById('fixedExpensesTotalDisplay');
+  if (totalEl) totalEl.textContent = formatBRL(total);
+
+  const container = document.getElementById('fixedExpensesListContainer');
+  if (!container) return;
+
+  if (!expenses.length) {
+    container.innerHTML = `
+      <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-6 text-center border border-dashed border-slate-200 dark:border-[#183138]">
+        <p class="text-xs text-slate-400">Nenhuma despesa cadastrada para este mês.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = expenses
+    .map((item) => {
+      const dayLabel = String(item.dueDay || 1).padStart(2, '0');
+      const safeId = escapeHtml(item.id);
+      return `
+        <div class="rounded-3xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] shadow-sm overflow-hidden transition">
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-finze-600 dark:bg-finze-500 text-white flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm">
+                ${dayLabel}
+              </div>
+              <div class="min-w-0">
+                <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</h4>
+                <p class="text-[10px] text-slate-400">Vencimento dia ${dayLabel}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+                ${formatBRL(item.amount)}
+              </span>
+              <button type="button" data-action="delete-fixed-expense" data-id="${safeId}" title="Excluir despesa a partir deste mês"
+                class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#132930] text-slate-500 dark:text-slate-300 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
 export function renderAll() {
   renderHeader();
   renderSummaryAndBudget();
@@ -532,6 +586,7 @@ export function renderAll() {
   renderHomeTransactions();
   renderGroupedTransactions();
   renderBudgetsTab();
+  renderFixedExpensesTab();
   renderCardsTab();
   applyPrivacyMode();
   if (window.lucide) {

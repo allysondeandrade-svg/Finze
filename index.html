@@ -411,31 +411,42 @@
             <input id="txTitle" type="text" required placeholder="Ex: Mercado, Aluguel, Salário..." class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="txCategory" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
-              <select id="txCategory" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
-                <option value="Alimentação">Alimentação</option>
-                <option value="Moradia">Moradia</option>
-                <option value="Transporte">Transporte</option>
-                <option value="Lazer">Lazer</option>
-                <option value="Saúde">Saúde</option>
-                <option value="Assinaturas">Assinaturas</option>
-                <option value="Outros">Outros</option>
-                <option value="Renda">Salário / Renda</option>
-              </select>
+          <div id="txCategoryPickerWrap">
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
+            <input id="txCategory" type="hidden" value="Comida" />
+            <div id="txCategoryGrid" class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-tx-category="Comida" class="tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="utensils" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Comida</span>
+              </button>
+              <button type="button" data-tx-category="Bebida" class="tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="cup-soda" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Bebida</span>
+              </button>
+              <button type="button" data-tx-category="Mercado" class="tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Mercado</span>
+              </button>
+              <button type="button" data-tx-category="Farmácia" class="tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="pill" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Farmácia</span>
+              </button>
+              <button type="button" data-tx-category="Outros" class="tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="tag" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Outros</span>
+              </button>
             </div>
+          </div>
 
-            <div>
-              <label for="txMethod" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Meio / Cartão</label>
-              <select id="txMethod" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
-                <option value="Pix">Pix</option>
-                <option value="Débito">Débito</option>
-                <option value="Crédito">Crédito</option>
-                <option value="Dinheiro">Dinheiro</option>
-                <option value="VR">VR (Vale-Refeição)</option>
-              </select>
-            </div>
+          <div>
+            <label for="txMethod" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Meio / Cartão</label>
+            <select id="txMethod" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
+              <option value="Pix">Pix</option>
+              <option value="Débito">Débito</option>
+              <option value="Crédito">Crédito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="VR">VR (Vale-Refeição)</option>
+            </select>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -696,6 +707,6 @@
 
   </div>
 
-  <script type="module" src="./js/app.js?v=13"></script>
+  <script type="module" src="./js/app.js?v=14"></script>
 </body>
 </html>

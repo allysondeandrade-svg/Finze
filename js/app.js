@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=9';
+import { APP_CONFIG } from './config.js?v=14';
 import {
   state,
   shiftMonth,
@@ -22,7 +22,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=12';
+} from './store.js?v=14';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -32,7 +32,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=13';
+} from './ui.js?v=14';
 
 let toastTimeout = null;
 let currentEditAction = null;
@@ -155,20 +155,39 @@ function closeAddModal() {
   setTimeout(() => modal.classList.add('hidden'), 280);
 }
 
+function setSelectedTxCategory(cat) {
+  const input = document.getElementById('txCategory');
+  if (input) input.value = cat;
+
+  document.querySelectorAll('.tx-cat-btn').forEach((btn) => {
+    const active = btn.dataset.txCategory === cat;
+    btn.className = active
+      ? 'tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border border-finze-500 bg-finze-600 text-white shadow-sm transition'
+      : 'tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-600 dark:text-slate-300 hover:border-finze-400 transition';
+  });
+}
+
 function setTxType(type) {
   state.newTxType = type;
   const expBtn = document.getElementById('typeExpenseBtn');
   const incBtn = document.getElementById('typeIncomeBtn');
-  const catSelect = document.getElementById('txCategory');
+  const catWrap = document.getElementById('txCategoryPickerWrap');
+  const catInput = document.getElementById('txCategory');
 
   if (type === 'expense') {
     expBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#0d1c21] text-rose-600 dark:text-rose-400 shadow-sm transition';
     incBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition';
-    if (catSelect.value === 'Renda') catSelect.value = 'Alimentação';
+    if (catWrap) catWrap.classList.remove('hidden');
+    if (!catInput.value || catInput.value === 'Renda') {
+      setSelectedTxCategory('Comida');
+    } else {
+      setSelectedTxCategory(catInput.value);
+    }
   } else {
     incBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#0d1c21] text-emerald-600 dark:text-emerald-400 shadow-sm transition';
     expBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition';
-    catSelect.value = 'Renda';
+    if (catWrap) catWrap.classList.add('hidden');
+    if (catInput) catInput.value = 'Renda';
   }
 }
 
@@ -457,11 +476,19 @@ function bindEvents() {
     showToast('Item adicionado na fatura!');
   });
 
+  // Seletor de categoria por ícone no modal Novo Lançamento
+  document.querySelectorAll('.tx-cat-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setSelectedTxCategory(btn.dataset.txCategory);
+    });
+  });
+  setSelectedTxCategory('Comida');
+
   // Modal de edição manual
   document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
   document.getElementById('cancelEditModalBtn').addEventListener('click', closeEditModal);
   document.getElementById('editBudgetTotalBtn').addEventListener('click', () => {
-    openEditBudgetCategory('Alimentação');
+    openEditBudgetCategory('Comida');
   });
 
   // Modal de adicionar despesa fixa

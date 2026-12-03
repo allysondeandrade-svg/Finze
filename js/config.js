@@ -46,41 +46,29 @@ export const MONTH_SHORT = [
 ];
 
 export const CATEGORY_META = {
-  'Alimentação': {
+  'Comida': {
     icon: 'utensils',
     hex: '#f59e0b',
     bg: 'bg-amber-500/15',
     text: 'text-amber-600 dark:text-amber-400',
   },
-  'Moradia': {
-    icon: 'home',
-    hex: '#134f5c',
-    bg: 'bg-finze-600/15 dark:bg-finze-400/15',
-    text: 'text-finze-600 dark:text-finze-300',
+  'Bebida': {
+    icon: 'cup-soda',
+    hex: '#0ea5e9',
+    bg: 'bg-sky-500/15',
+    text: 'text-sky-600 dark:text-sky-400',
   },
-  'Transporte': {
-    icon: 'car',
-    hex: '#45818e',
-    bg: 'bg-finze-400/15',
-    text: 'text-finze-500 dark:text-finze-300',
-  },
-  'Lazer': {
-    icon: 'ticket',
-    hex: '#f43f5e',
-    bg: 'bg-rose-500/15',
-    text: 'text-rose-600 dark:text-rose-400',
-  },
-  'Saúde': {
-    icon: 'heart-pulse',
+  'Mercado': {
+    icon: 'shopping-cart',
     hex: '#10b981',
     bg: 'bg-emerald-500/15',
     text: 'text-emerald-600 dark:text-emerald-400',
   },
-  'Assinaturas': {
-    icon: 'repeat',
-    hex: '#8b5cf6',
-    bg: 'bg-violet-500/15',
-    text: 'text-violet-600 dark:text-violet-400',
+  'Farmácia': {
+    icon: 'pill',
+    hex: '#f43f5e',
+    bg: 'bg-rose-500/15',
+    text: 'text-rose-600 dark:text-rose-400',
   },
   'Outros': {
     icon: 'tag',
@@ -97,12 +85,10 @@ export const CATEGORY_META = {
 };
 
 export const EXPENSE_CATEGORIES = [
-  'Alimentação',
-  'Moradia',
-  'Transporte',
-  'Lazer',
-  'Saúde',
-  'Assinaturas',
+  'Comida',
+  'Bebida',
+  'Mercado',
+  'Farmácia',
   'Outros',
 ];
 
@@ -243,12 +229,11 @@ export function createSeedData() {
 
   return {
     categoryLimits: {
-      'Alimentação': 1000,
-      'Moradia': 1500,
-      'Transporte': 500,
-      'Lazer': 400,
-      'Saúde': 350,
-      'Assinaturas': 250,
+      'Comida': 800,
+      'Bebida': 250,
+      'Mercado': 1000,
+      'Farmácia': 300,
+      'Outros': 400,
     },
     cards: DEFAULT_CARDS.map((c) => ({ ...c })),
     cardItems: [],

@@ -104,6 +104,12 @@ export function renderSummaryAndBudget() {
   const currentCombined = currentFixedExpenses + currentCardsTotal;
   const prevCombined = prevFixedExpenses + prevCardsTotal;
 
+  const allysonCardsTotal = state.cards.reduce(
+    (sum, card) => sum + Number(getCardOwnerTotals(card.id).Allyson || 0),
+    0
+  );
+  const allysonMonthBalance = currentFixedExpenses + allysonCardsTotal;
+
   let pctDiff = 0;
   if (prevCombined > 0) {
     pctDiff = Math.round(((currentCombined - prevCombined) / prevCombined) * 100);
@@ -111,7 +117,7 @@ export function renderSummaryAndBudget() {
     pctDiff = 100;
   }
 
-  document.getElementById('monthBalanceDisplay').textContent = formatBRL(balance);
+  document.getElementById('monthBalanceDisplay').textContent = formatBRL(allysonMonthBalance);
   document.getElementById('totalIncomeDisplay').textContent = formatBRL(currentFixedExpenses);
   document.getElementById('totalExpenseDisplay').textContent = formatBRL(currentCardsTotal);
 

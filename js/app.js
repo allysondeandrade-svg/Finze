@@ -32,7 +32,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=12';
+} from './ui.js?v=13';
 
 let toastTimeout = null;
 let currentEditAction = null;

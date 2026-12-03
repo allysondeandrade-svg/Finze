@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=8';
+import { APP_CONFIG } from './config.js?v=9';
 import {
   state,
   shiftMonth,
@@ -15,10 +15,14 @@ import {
   removeCardItem,
   addFixedExpense,
   removeFixedExpense,
+  toggleCardPaidInCurrentMonth,
+  updateCardMeta,
+  toggleFixedExpensePaidInCurrentMonth,
+  updateFixedExpenseMeta,
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=8';
+} from './store.js?v=9';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -28,7 +32,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=8';
+} from './ui.js?v=9';
 
 let toastTimeout = null;
 let currentEditAction = null;
@@ -494,6 +498,76 @@ function bindEvents() {
     showToast('Despesa adicionada!');
   });
 
+  // Modal de edição de nome/data (Cartão ou Despesa)
+  let currentMetaEdit = null;
+  const openEditItemMetaModal = (kind, id) => {
+    const isCard = kind === 'card';
+    const item = isCard
+      ? state.cards.find((c) => String(c.id) === String(id))
+      : state.fixedExpenses.find((e) => String(e.id) === String(id));
+    if (!item) return;
+
+    currentMetaEdit = { kind, id };
+    document.getElementById('editItemMetaTitle').textContent = isCard ? 'Editar Cartão' : 'Editar Despesa';
+    document.getElementById('editItemMetaSubtitle').textContent = isCard
+      ? 'Alterar data de vencimento e nome'
+      : 'Alterar data, nome e valor';
+    document.getElementById('editItemMetaDay').value = String(item.dueDay || 1);
+    document.getElementById('editItemMetaName').value = item.name || '';
+
+    const amountWrap = document.getElementById('editItemMetaAmountWrap');
+    const amountInput = document.getElementById('editItemMetaAmount');
+    if (isCard) {
+      amountWrap.classList.add('hidden');
+      amountInput.value = '';
+    } else {
+      amountWrap.classList.remove('hidden');
+      amountInput.value = formatCurrencyInputValue(item.amount || 0);
+    }
+
+    document.getElementById('editItemMetaModal').classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+    setTimeout(() => document.getElementById('editItemMetaName').focus(), 40);
+  };
+
+  const closeEditItemMetaModal = () => {
+    document.getElementById('editItemMetaModal').classList.add('hidden');
+    currentMetaEdit = null;
+  };
+
+  document.getElementById('closeEditItemMetaModalBtn').addEventListener('click', closeEditItemMetaModal);
+  document.getElementById('cancelEditItemMetaModalBtn').addEventListener('click', closeEditItemMetaModal);
+  document.getElementById('editItemMetaForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!currentMetaEdit) return;
+
+    const dueDay = parseInt(document.getElementById('editItemMetaDay').value, 10);
+    const name = document.getElementById('editItemMetaName').value.trim();
+    if (!name || isNaN(dueDay) || dueDay < 1 || dueDay > 31) {
+      showToast('Preencha data (1-31) e nome válidos');
+      return;
+    }
+
+    if (currentMetaEdit.kind === 'card') {
+      updateCardMeta(currentMetaEdit.id, { name, dueDay });
+      renderCardsTab();
+      showToast('Cartão atualizado!');
+    } else {
+      const amount = parseCurrencyInput(document.getElementById('editItemMetaAmount').value);
+      updateFixedExpenseMeta(currentMetaEdit.id, {
+        name,
+        dueDay,
+        amount: !isNaN(amount) && amount > 0 ? amount : undefined,
+      });
+      renderFixedExpensesTab();
+      showToast('Despesa atualizada!');
+    }
+
+    closeEditItemMetaModal();
+    applyPrivacyMode();
+    if (window.lucide) window.lucide.createIcons();
+  });
+
   document.getElementById('saveEditModalBtn').addEventListener('click', () => {
     const newVal = parseCurrencyInput(document.getElementById('editModalInput').value);
     if (isNaN(newVal) || newVal < 0 || !currentEditAction) return;
@@ -546,6 +620,22 @@ function bindEvents() {
       applyPrivacyMode();
       if (window.lucide) window.lucide.createIcons();
       showToast('Item removido da fatura');
+    } else if (action === 'toggle-card-paid') {
+      const paid = toggleCardPaidInCurrentMonth(target.dataset.id);
+      renderCardsTab();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+      showToast(paid ? 'Cartão marcado como pago neste mês!' : 'Cartão marcado como pendente');
+    } else if (action === 'edit-card') {
+      openEditItemMetaModal('card', target.dataset.id);
+    } else if (action === 'toggle-fixed-expense-paid') {
+      const paid = toggleFixedExpensePaidInCurrentMonth(target.dataset.id);
+      renderFixedExpensesTab();
+      applyPrivacyMode();
+      if (window.lucide) window.lucide.createIcons();
+      showToast(paid ? 'Despesa marcada como paga neste mês!' : 'Despesa marcada como pendente');
+    } else if (action === 'edit-fixed-expense') {
+      openEditItemMetaModal('fixed-expense', target.dataset.id);
     } else if (action === 'delete-fixed-expense') {
       removeFixedExpense(target.dataset.id, renderSyncBadge);
       renderFixedExpensesTab();

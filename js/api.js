@@ -2,7 +2,7 @@
 // Finze — Camada de Dados (LocalStorage + Google Sheets via Apps Script)
 // ============================================================================
 
-import { APP_CONFIG, DEFAULT_CARDS, DEFAULT_FIXED_EXPENSES, createSeedData } from './config.js?v=8';
+import { APP_CONFIG, DEFAULT_CARDS, DEFAULT_FIXED_EXPENSES, createSeedData } from './config.js?v=9';
 
 export function loadSettings() {
   try {
@@ -36,7 +36,7 @@ export function loadLocalData() {
     const defaultById = Object.fromEntries(DEFAULT_CARDS.map((c) => [c.id, c]));
     const cards =
       Array.isArray(parsed.cards) && parsed.cards.length > 0
-        ? parsed.cards.map((c) => (defaultById[c.id] ? { ...c, ...defaultById[c.id] } : c))
+        ? parsed.cards.map((c) => (defaultById[c.id] ? { ...defaultById[c.id], ...c } : c))
         : DEFAULT_CARDS.map((c) => ({ ...c }));
 
     return {
@@ -46,6 +46,11 @@ export function loadLocalData() {
       fixedExpenses: Array.isArray(parsed.fixedExpenses)
         ? parsed.fixedExpenses
         : DEFAULT_FIXED_EXPENSES.map((e) => ({ ...e })),
+      cardPaidByMonth: parsed.cardPaidByMonth && typeof parsed.cardPaidByMonth === 'object' ? parsed.cardPaidByMonth : {},
+      fixedExpensePaidByMonth:
+        parsed.fixedExpensePaidByMonth && typeof parsed.fixedExpensePaidByMonth === 'object'
+          ? parsed.fixedExpensePaidByMonth
+          : {},
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     };
   } catch {
@@ -61,6 +66,8 @@ export function saveLocalData(data) {
     cards: data.cards,
     cardItems: data.cardItems,
     fixedExpenses: data.fixedExpenses,
+    cardPaidByMonth: data.cardPaidByMonth || {},
+    fixedExpensePaidByMonth: data.fixedExpensePaidByMonth || {},
     transactions: data.transactions,
   };
   localStorage.setItem(APP_CONFIG.storageKeys.data, JSON.stringify(payload));

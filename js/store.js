@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=8';
+import { MONTH_NAMES } from './config.js?v=9';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,7 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=8';
+} from './api.js?v=9';
 
 const now = new Date();
 const initialData = loadLocalData();
@@ -44,6 +44,8 @@ export const state = {
   cards: initialData.cards,
   cardItems: initialData.cardItems,
   fixedExpenses: initialData.fixedExpenses,
+  cardPaidByMonth: initialData.cardPaidByMonth || {},
+  fixedExpensePaidByMonth: initialData.fixedExpensePaidByMonth || {},
   transactions: initialData.transactions,
 };
 
@@ -346,6 +348,58 @@ export function removeFixedExpense(expenseId, onSyncChange) {
   syncMutation('deleteFixedExpense', { id: expenseId, monthId: currentMonthId }, onSyncChange);
 }
 
+export function isCardPaidInCurrentMonth(cardId) {
+  const mId = getCurrentMonthId();
+  return Boolean(state.cardPaidByMonth?.[mId]?.[cardId]);
+}
+
+export function toggleCardPaidInCurrentMonth(cardId) {
+  const mId = getCurrentMonthId();
+  if (!state.cardPaidByMonth[mId]) state.cardPaidByMonth[mId] = {};
+  const next = !state.cardPaidByMonth[mId][cardId];
+  state.cardPaidByMonth[mId][cardId] = next;
+  persistLocal();
+  return next;
+}
+
+export function updateCardMeta(cardId, { name, dueDay }) {
+  const card = state.cards.find((c) => String(c.id) === String(cardId));
+  if (!card) return null;
+  if (name && name.trim()) card.name = name.trim();
+  const parsedDay = parseInt(dueDay, 10);
+  if (!isNaN(parsedDay)) card.dueDay = Math.max(1, Math.min(31, parsedDay));
+  state.cards.sort((a, b) => Number(a.dueDay || 1) - Number(b.dueDay || 1));
+  persistLocal();
+  return card;
+}
+
+export function isFixedExpensePaidInCurrentMonth(expenseId) {
+  const mId = getCurrentMonthId();
+  return Boolean(state.fixedExpensePaidByMonth?.[mId]?.[expenseId]);
+}
+
+export function toggleFixedExpensePaidInCurrentMonth(expenseId) {
+  const mId = getCurrentMonthId();
+  if (!state.fixedExpensePaidByMonth[mId]) state.fixedExpensePaidByMonth[mId] = {};
+  const next = !state.fixedExpensePaidByMonth[mId][expenseId];
+  state.fixedExpensePaidByMonth[mId][expenseId] = next;
+  persistLocal();
+  return next;
+}
+
+export function updateFixedExpenseMeta(expenseId, { name, dueDay, amount }) {
+  const item = state.fixedExpenses.find((e) => String(e.id) === String(expenseId));
+  if (!item) return null;
+  if (name && name.trim()) item.name = name.trim();
+  const parsedDay = parseInt(dueDay, 10);
+  if (!isNaN(parsedDay)) item.dueDay = Math.max(1, Math.min(31, parsedDay));
+  if (amount !== undefined && !isNaN(Number(amount)) && Number(amount) >= 0) {
+    item.amount = Number(amount);
+  }
+  persistLocal();
+  return item;
+}
+
 export function updateUserSettings(newSettings) {
   state.settings = {
     ...state.settings,
@@ -361,5 +415,7 @@ export function restoreDemoData() {
   state.cards = seed.cards;
   state.cardItems = seed.cardItems;
   state.fixedExpenses = seed.fixedExpenses;
+  state.cardPaidByMonth = {};
+  state.fixedExpensePaidByMonth = {};
   state.transactions = seed.transactions;
 }

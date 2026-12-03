@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=8';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=9';
 import {
   state,
   getCurrentMonthLabel,
@@ -13,7 +13,9 @@ import {
   getCardOwnerTotals,
   getFixedExpensesForCurrentMonth,
   getFixedExpensesTotalForCurrentMonth,
-} from './store.js?v=8';
+  isCardPaidInCurrentMonth,
+  isFixedExpensePaidInCurrentMonth,
+} from './store.js?v=9';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -491,17 +493,29 @@ export function renderCardsTab() {
               </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
-              <span class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs sm:text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
                 ${formatBRL(cardTotal)}
               </span>
+              <button type="button" data-action="toggle-card-paid" data-id="${safeId}" title="${isCardPaidInCurrentMonth(card.id) ? 'Pago neste mês' : 'Marcar como pago neste mês'}"
+                class="px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition ${
+                  isCardPaidInCurrentMonth(card.id)
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                    : 'bg-finze-50 dark:bg-finze-900/70 text-finze-700 dark:text-finze-300 border border-finze-200/80 dark:border-finze-700/60 hover:bg-finze-100 dark:hover:bg-finze-800'
+                }">
+                ${isCardPaidInCurrentMonth(card.id) ? '<i data-lucide="check" class="w-3 h-3"></i>Pago' : 'Pagar'}
+              </button>
+              <button type="button" data-action="edit-card" data-id="${safeId}" title="Editar data e nome"
+                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#132930] text-slate-500 dark:text-slate-300 hover:text-finze-600 dark:hover:text-finze-300 flex items-center justify-center transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+              </button>
               <button type="button" aria-label="Abrir detalhamento da fatura"
-                class="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 ${
+                class="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 ${
                   isExpanded
                     ? 'bg-finze-600 text-white rotate-180'
                     : 'bg-slate-100 dark:bg-[#132930] text-slate-600 dark:text-slate-300'
                 }">
-                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
@@ -563,12 +577,24 @@ export function renderFixedExpensesTab() {
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs sm:text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
                 ${formatBRL(item.amount)}
               </span>
+              <button type="button" data-action="toggle-fixed-expense-paid" data-id="${safeId}" title="${isFixedExpensePaidInCurrentMonth(item.id) ? 'Pago neste mês' : 'Marcar como pago neste mês'}"
+                class="px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition ${
+                  isFixedExpensePaidInCurrentMonth(item.id)
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                    : 'bg-finze-50 dark:bg-finze-900/70 text-finze-700 dark:text-finze-300 border border-finze-200/80 dark:border-finze-700/60 hover:bg-finze-100 dark:hover:bg-finze-800'
+                }">
+                ${isFixedExpensePaidInCurrentMonth(item.id) ? '<i data-lucide="check" class="w-3 h-3"></i>Pago' : 'Pagar'}
+              </button>
+              <button type="button" data-action="edit-fixed-expense" data-id="${safeId}" title="Editar data e nome"
+                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#132930] text-slate-500 dark:text-slate-300 hover:text-finze-600 dark:hover:text-finze-300 flex items-center justify-center transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+              </button>
               <button type="button" data-action="delete-fixed-expense" data-id="${safeId}" title="Excluir despesa a partir deste mês"
-                class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#132930] text-slate-500 dark:text-slate-300 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
+                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#132930] text-slate-500 dark:text-slate-300 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>

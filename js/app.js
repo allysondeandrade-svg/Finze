@@ -22,7 +22,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=9';
+} from './store.js?v=12';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -32,7 +32,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=11';
+} from './ui.js?v=12';
 
 let toastTimeout = null;
 let currentEditAction = null;

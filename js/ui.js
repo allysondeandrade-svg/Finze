@@ -5,17 +5,21 @@
 import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=9';
 import {
   state,
+  getCurrentMonthId,
+  getPreviousMonthId,
   getCurrentMonthLabel,
   getMonthTransactions,
   getTotalPlannedBudget,
   getCardItemsForCurrentMonth,
   getCardTotalForCurrentMonth,
+  getAllCardsTotalForMonth,
   getCardOwnerTotals,
   getFixedExpensesForCurrentMonth,
+  getFixedExpensesTotalForMonth,
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=9';
+} from './store.js?v=12';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -90,14 +94,31 @@ export function renderSummaryAndBudget() {
   const totalExpense = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
   const balance = totalIncome - totalExpense;
 
-  document.getElementById('monthBalanceDisplay').textContent = formatBRL(balance);
-  document.getElementById('totalIncomeDisplay').textContent = formatBRL(totalIncome);
-  document.getElementById('totalExpenseDisplay').textContent = formatBRL(totalExpense);
+  const currentMonthId = getCurrentMonthId();
+  const prevMonthId = getPreviousMonthId();
+  const currentFixedExpenses = getFixedExpensesTotalForMonth(currentMonthId);
+  const currentCardsTotal = getAllCardsTotalForMonth(currentMonthId);
+  const prevFixedExpenses = getFixedExpensesTotalForMonth(prevMonthId);
+  const prevCardsTotal = getAllCardsTotalForMonth(prevMonthId);
 
-  const savedPct = totalIncome > 0 ? Math.max(0, Math.round((balance / totalIncome) * 100)) : 0;
+  const currentCombined = currentFixedExpenses + currentCardsTotal;
+  const prevCombined = prevFixedExpenses + prevCardsTotal;
+
+  let pctDiff = 0;
+  if (prevCombined > 0) {
+    pctDiff = Math.round(((currentCombined - prevCombined) / prevCombined) * 100);
+  } else if (currentCombined > 0) {
+    pctDiff = 100;
+  }
+
+  document.getElementById('monthBalanceDisplay').textContent = formatBRL(balance);
+  document.getElementById('totalIncomeDisplay').textContent = formatBRL(currentFixedExpenses);
+  document.getElementById('totalExpenseDisplay').textContent = formatBRL(currentCardsTotal);
+
+  const arrowIcon = pctDiff < 0 ? 'arrow-down' : 'arrow-up';
   document.getElementById('savingsRateBadge').innerHTML = `
-    <i data-lucide="sparkles" class="w-3 h-3"></i>
-    <span>${savedPct}% poupado</span>
+    <i data-lucide="${arrowIcon}" class="w-3.5 h-3.5 text-white"></i>
+    <span class="text-white">${Math.abs(pctDiff)}%</span>
   `;
 
   // Teto de gastos

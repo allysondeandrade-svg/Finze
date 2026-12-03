@@ -53,6 +53,11 @@ export function getCurrentMonthId() {
   return `${state.currentYear}-${String(state.currentMonth).padStart(2, '0')}`;
 }
 
+export function getPreviousMonthId() {
+  const prev = new Date(state.currentYear, state.currentMonth - 2, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function getCurrentMonthLabel() {
   return `${MONTH_NAMES[state.currentMonth - 1]} ${state.currentYear}`;
 }
@@ -196,8 +201,7 @@ function monthDiff(fromMonthId, toMonthId) {
   return (ty - fy) * 12 + (tm - fm);
 }
 
-export function getCardItemsForCurrentMonth(cardId) {
-  const targetMonthId = getCurrentMonthId();
+export function getCardItemsForMonth(cardId, targetMonthId) {
   const result = [];
 
   for (const item of state.cardItems) {
@@ -237,8 +241,20 @@ export function getCardItemsForCurrentMonth(cardId) {
   return result;
 }
 
+export function getCardItemsForCurrentMonth(cardId) {
+  return getCardItemsForMonth(cardId, getCurrentMonthId());
+}
+
 export function getCardTotalForCurrentMonth(cardId) {
   return getCardItemsForCurrentMonth(cardId).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+}
+
+export function getAllCardsTotalForMonth(targetMonthId) {
+  return state.cards.reduce(
+    (sum, card) =>
+      sum + getCardItemsForMonth(card.id, targetMonthId).reduce((s, item) => s + Number(item.amount || 0), 0),
+    0
+  );
 }
 
 export function getCardOwnerTotals(cardId) {
@@ -300,8 +316,7 @@ export function removeCardItem(itemId, onSyncChange) {
   syncMutation('deleteCardItem', { id: itemId }, onSyncChange);
 }
 
-export function getFixedExpensesForCurrentMonth() {
-  const targetMonthId = getCurrentMonthId();
+export function getFixedExpensesForMonth(targetMonthId) {
   return state.fixedExpenses
     .filter((item) => {
       const startOk = monthDiff(item.startMonthId || '2000-01', targetMonthId) >= 0;
@@ -311,8 +326,16 @@ export function getFixedExpensesForCurrentMonth() {
     .sort((a, b) => Number(a.dueDay || 1) - Number(b.dueDay || 1));
 }
 
+export function getFixedExpensesForCurrentMonth() {
+  return getFixedExpensesForMonth(getCurrentMonthId());
+}
+
+export function getFixedExpensesTotalForMonth(targetMonthId) {
+  return getFixedExpensesForMonth(targetMonthId).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+}
+
 export function getFixedExpensesTotalForCurrentMonth() {
-  return getFixedExpensesForCurrentMonth().reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  return getFixedExpensesTotalForMonth(getCurrentMonthId());
 }
 
 export function addFixedExpense({ dueDay, name, amount }, onSyncChange) {

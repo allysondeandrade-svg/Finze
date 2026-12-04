@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=24';
+import { MONTH_NAMES } from './config.js?v=25';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,11 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=24';
+} from './api.js?v=25';
+
+function makeUniqueId(prefix) {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 const now = new Date();
 const initialData = loadLocalData();
@@ -165,7 +169,7 @@ export function addTransaction(txData, onSyncChange) {
   const dateStr = txData.date || new Date().toISOString().slice(0, 10);
   const monthId = dateStr.slice(0, 7);
   const newTx = {
-    id: `tx_${Date.now()}`,
+    id: makeUniqueId('tx'),
     monthId,
     date: dateStr,
     title: txData.title.trim(),
@@ -315,7 +319,7 @@ export function addCardItem(
   const safeTotal = Math.max(safeStart, parseInt(totalInstallments, 10) || safeStart);
 
   const item = {
-    id: `ci_${Date.now()}`,
+    id: makeUniqueId('ci'),
     cardId,
     monthId: currentMonthId,
     startMonthId: currentMonthId,
@@ -370,7 +374,7 @@ export function addFixedExpense({ dueDay, name, amount }, onSyncChange) {
   const currentMonthId = getCurrentMonthId();
   const safeDay = Math.max(1, Math.min(31, parseInt(dueDay, 10) || 1));
   const item = {
-    id: `fexp_${Date.now()}`,
+    id: makeUniqueId('fexp'),
     dueDay: safeDay,
     name: name.trim(),
     amount: Number(amount),

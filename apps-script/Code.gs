@@ -62,15 +62,15 @@ function getOrCreateSheet(schema) {
     sheet.getRange(1, 1, 1, schema.headers.length).setValues([schema.headers]);
     sheet.getRange(1, 1, 1, schema.headers.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
+    // Garante formatação texto simples em colunas de mês/data para o Sheets não converter YYYY-MM em Data
+    const textCols = ['startMonthId', 'deletedFromMonthId', 'paidMonths', 'monthId', 'date'];
+    textCols.forEach((colName) => {
+      const idx = schema.headers.indexOf(colName);
+      if (idx !== -1) {
+        sheet.getRange(2, idx + 1, Math.max(1, sheet.getMaxRows() - 1), 1).setNumberFormat('@');
+      }
+    });
   }
-  // Garante formatação texto simples em colunas de mês para o Sheets não converter YYYY-MM em Data
-  const textCols = ['startMonthId', 'deletedFromMonthId', 'paidMonths', 'monthId', 'date'];
-  textCols.forEach((colName) => {
-    const idx = schema.headers.indexOf(colName);
-    if (idx !== -1) {
-      sheet.getRange(2, idx + 1, Math.max(1, sheet.getMaxRows() - 1), 1).setNumberFormat('@');
-    }
-  });
   return sheet;
 }
 
@@ -424,6 +424,8 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
   } finally {
-    lock.releaseLock();
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
   }
 }

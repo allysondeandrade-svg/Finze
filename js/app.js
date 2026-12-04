@@ -680,13 +680,7 @@ function bindEvents() {
     // Máscara de moeda no input de valor
     const amountInput = row.querySelector('.bulk-amount');
     amountInput.addEventListener('input', (e) => {
-      const digits = e.target.value.replace(/\D/g, '');
-      if (!digits) {
-        e.target.value = '';
-      } else {
-        const num = parseInt(digits, 10) / 100;
-        e.target.value = formatCurrencyInputValue(num);
-      }
+      e.target.value = formatCurrencyInput(e.target.value);
       updateBulkSummary();
     });
 
@@ -791,7 +785,7 @@ function bindEvents() {
       amountInput.value = '';
     } else {
       amountWrap.classList.remove('hidden');
-      amountInput.value = formatCurrencyInputValue(item.amount || 0);
+      amountInput.value = formatBRLNumber(item.amount || 0);
     }
 
     document.getElementById('editItemMetaModal').classList.remove('hidden');

@@ -32,7 +32,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=16';
+} from './ui.js?v=17';
 
 let toastTimeout = null;
 let currentEditAction = null;
@@ -570,6 +570,201 @@ function bindEvents() {
     showToast('Despesa adicionada!');
   });
 
+  // Modal de cadastro em massa de fatura (planilha com cores e ícones)
+  let currentBulkCardId = null;
+
+  const updateBulkSummary = () => {
+    const rows = document.querySelectorAll('#bulkCardRowsContainer .bulk-row');
+    let count = 0;
+    let total = 0;
+    rows.forEach((row) => {
+      const desc = row.querySelector('.bulk-desc')?.value.trim();
+      const val = parseCurrencyInput(row.querySelector('.bulk-amount')?.value || '');
+      if (desc && !isNaN(val) && val > 0) {
+        count += 1;
+        total += val;
+      }
+    });
+    const summaryEl = document.getElementById('bulkCardSummaryText');
+    if (summaryEl) {
+      summaryEl.textContent = `${count} ${count === 1 ? 'item' : 'itens'} • ${total.toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      })}`;
+    }
+  };
+
+  const createBulkRowElement = () => {
+    const row = document.createElement('div');
+    row.className =
+      'bulk-row rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200/80 dark:border-[#1c3840] p-2 space-y-1.5';
+    row.dataset.owner = 'Allyson';
+    row.dataset.billingType = 'pontual';
+
+    row.innerHTML = `
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-bulk-owner="Allyson" title="Allyson" class="bulk-owner-dot w-5 h-5 rounded-full ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316] transition" style="background:#15803d"></button>
+          <button type="button" data-bulk-owner="Elisangela" title="Elisangela" class="bulk-owner-dot w-5 h-5 rounded-full opacity-40 hover:opacity-80 transition" style="background:#7c3aed"></button>
+          <button type="button" data-bulk-owner="JBC ELETRO" title="JBC ELETRO" class="bulk-owner-dot w-5 h-5 rounded-full opacity-40 hover:opacity-80 transition" style="background:#ca8a04"></button>
+        </div>
+
+        <input type="text" placeholder="Descrição..." class="bulk-desc flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-finze-400" />
+
+        <input type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" class="bulk-amount w-24 shrink-0 px-2 py-1.5 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-xs font-display font-bold text-right text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-finze-400" />
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1">
+          <button type="button" data-bulk-type="pontual" title="Pontual" class="bulk-type-btn px-2 py-1 rounded-lg bg-finze-600 text-white text-[10px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="calendar" class="w-3 h-3"></i>
+          </button>
+          <button type="button" data-bulk-type="assinatura" title="Assinatura" class="bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="repeat" class="w-3 h-3"></i>
+          </button>
+          <button type="button" data-bulk-type="parcelado" title="Parcelado" class="bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="layers" class="w-3 h-3"></i>
+          </button>
+
+          <div class="bulk-parcel-wrap hidden items-center gap-1 ml-1">
+            <input type="number" min="1" max="60" value="1" class="bulk-start-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
+            <span class="text-[10px] text-slate-400">/</span>
+            <input type="number" min="2" max="60" value="2" class="bulk-total-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
+          </div>
+        </div>
+
+        <button type="button" class="bulk-remove-row w-6 h-6 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition" title="Remover linha">
+          <i data-lucide="x" class="w-3 h-3"></i>
+        </button>
+      </div>
+    `;
+
+    // Cor do responsável
+    row.querySelectorAll('.bulk-owner-dot').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        row.dataset.owner = dot.dataset.bulkOwner;
+        row.querySelectorAll('.bulk-owner-dot').forEach((d) => {
+          const active = d.dataset.bulkOwner === row.dataset.owner;
+          d.classList.toggle('ring-2', active);
+          d.classList.toggle('ring-offset-1', active);
+          d.classList.toggle('ring-white', active);
+          d.classList.toggle('opacity-40', !active);
+        });
+      });
+    });
+
+    // Ícone do tipo (Pontual / Assinatura / Parcelado)
+    const parcelWrap = row.querySelector('.bulk-parcel-wrap');
+    row.querySelectorAll('.bulk-type-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.bulkType;
+        row.dataset.billingType = type;
+        row.querySelectorAll('.bulk-type-btn').forEach((b) => {
+          const active = b.dataset.bulkType === type;
+          b.className = active
+            ? 'bulk-type-btn px-2 py-1 rounded-lg bg-finze-600 text-white text-[10px] font-bold flex items-center gap-1 transition'
+            : 'bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition';
+        });
+        if (type === 'parcelado') {
+          parcelWrap.classList.remove('hidden');
+          parcelWrap.classList.add('flex');
+        } else {
+          parcelWrap.classList.add('hidden');
+          parcelWrap.classList.remove('flex');
+        }
+      });
+    });
+
+    // Máscara de moeda no input de valor
+    const amountInput = row.querySelector('.bulk-amount');
+    amountInput.addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/\D/g, '');
+      if (!digits) {
+        e.target.value = '';
+      } else {
+        const num = parseInt(digits, 10) / 100;
+        e.target.value = formatCurrencyInputValue(num);
+      }
+      updateBulkSummary();
+    });
+
+    row.querySelector('.bulk-desc').addEventListener('input', updateBulkSummary);
+    row.querySelector('.bulk-remove-row').addEventListener('click', () => {
+      row.remove();
+      updateBulkSummary();
+    });
+
+    return row;
+  };
+
+  const appendBulkRows = (count = 5) => {
+    const container = document.getElementById('bulkCardRowsContainer');
+    for (let i = 0; i < count; i++) {
+      container.appendChild(createBulkRowElement());
+    }
+    if (window.lucide) window.lucide.createIcons();
+    updateBulkSummary();
+  };
+
+  const openBulkCardItemsModal = (cardId) => {
+    const card = state.cards.find((c) => String(c.id) === String(cardId));
+    if (!card) return;
+    currentBulkCardId = card.id;
+    document.getElementById('bulkCardModalTitle').textContent = `Cadastro em massa — ${card.name}`;
+    document.getElementById('bulkCardRowsContainer').innerHTML = '';
+    appendBulkRows(5);
+    document.getElementById('bulkCardItemsModal').classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+  };
+
+  const closeBulkCardItemsModal = () => {
+    document.getElementById('bulkCardItemsModal').classList.add('hidden');
+    currentBulkCardId = null;
+  };
+
+  document.getElementById('closeBulkCardModalBtn').addEventListener('click', closeBulkCardItemsModal);
+  document.getElementById('cancelBulkCardModalBtn').addEventListener('click', closeBulkCardItemsModal);
+  document.getElementById('addBulkCardRowsBtn').addEventListener('click', () => appendBulkRows(5));
+  document.getElementById('saveBulkCardModalBtn').addEventListener('click', () => {
+    if (!currentBulkCardId) return;
+    const rows = document.querySelectorAll('#bulkCardRowsContainer .bulk-row');
+    let added = 0;
+
+    rows.forEach((row) => {
+      const description = row.querySelector('.bulk-desc')?.value.trim();
+      const amount = parseCurrencyInput(row.querySelector('.bulk-amount')?.value || '');
+      if (!description || isNaN(amount) || amount <= 0) return;
+
+      const owner = row.dataset.owner || 'Allyson';
+      const billingType = row.dataset.billingType || 'pontual';
+      const startInstallment = parseInt(row.querySelector('.bulk-start-inst')?.value, 10) || 1;
+      const totalInstallments = parseInt(row.querySelector('.bulk-total-inst')?.value, 10) || 2;
+
+      addCardItem(
+        {
+          cardId: currentBulkCardId,
+          description,
+          amount,
+          owner,
+          billingType,
+          startInstallment,
+          totalInstallments,
+        },
+        renderSyncBadge
+      );
+      added += 1;
+    });
+
+    if (added === 0) {
+      showToast('Preencha ao menos uma linha com descrição e valor');
+      return;
+    }
+
+    closeBulkCardItemsModal();
+    renderAll();
+    showToast(`${added} ${added === 1 ? 'item adicionado' : 'itens adicionados'} na fatura!`);
+  });
+
   // Modal de edição de nome/data (Cartão ou Despesa)
   let currentMetaEdit = null;
   const openEditItemMetaModal = (kind, id) => {
@@ -690,6 +885,8 @@ function bindEvents() {
       if (window.lucide) window.lucide.createIcons();
     } else if (action === 'open-add-card-item') {
       openAddCardItemModal(target.dataset.id);
+    } else if (action === 'open-bulk-card-items') {
+      openBulkCardItemsModal(target.dataset.id);
     } else if (action === 'delete-card-item') {
       removeCardItem(target.dataset.id, renderSyncBadge);
       renderCardsTab();

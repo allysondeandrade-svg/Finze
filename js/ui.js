@@ -570,11 +570,18 @@ export function renderCardsTab() {
             <div class="border-t border-slate-100 dark:border-[#183138] bg-slate-50/75 dark:bg-[#091519] px-4 py-3 space-y-3">
               ${ownerSummaryHtml}
               ${detailRows}
-              <button type="button" data-action="open-add-card-item" data-id="${safeId}"
-                class="w-full py-2 rounded-xl border border-dashed border-finze-400/60 dark:border-finze-500/50 text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:bg-finze-50 dark:hover:bg-finze-900/40 flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                Adicionar item na fatura
-              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-action="open-add-card-item" data-id="${safeId}"
+                  class="w-full py-2 rounded-xl border border-dashed border-finze-400/60 dark:border-finze-500/50 text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:bg-finze-50 dark:hover:bg-finze-900/40 flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  Adicionar item
+                </button>
+                <button type="button" data-action="open-bulk-card-items" data-id="${safeId}"
+                  class="w-full py-2 rounded-xl border border-dashed border-finze-400/60 dark:border-finze-500/50 text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:bg-finze-50 dark:hover:bg-finze-900/40 flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                  Em massa
+                </button>
+              </div>
             </div>
           `
               : ''

@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=14';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=15';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=14';
+} from './store.js?v=15';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -343,7 +343,7 @@ export function renderBudgetsTab() {
   document.getElementById('budgetPlanUsedPct').textContent = `${totalPct}%`;
 
   const container = document.getElementById('categoryBudgetsList');
-  container.innerHTML = Object.keys(state.categoryLimits)
+  container.innerHTML = EXPENSE_CATEGORIES
     .map((cat) => {
       const limit = Number(state.categoryLimits[cat] || 0);
       const spent = txs.filter((t) => t.category === cat).reduce((s, t) => s + Number(t.amount), 0);

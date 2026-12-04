@@ -622,21 +622,20 @@ export function renderFixedExpensesTab() {
             ? 'bg-slate-100/90 dark:bg-[#0a1418] border-slate-200/80 dark:border-[#14252b] opacity-75'
             : 'bg-white dark:bg-[#0d1c21] border-slate-200/75 dark:border-[#183138]'
         } border shadow-sm overflow-hidden transition">
-          <div class="p-3.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-2xl bg-finze-600 dark:bg-finze-500 text-white flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm">
+          <div class="p-3.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-2xl bg-finze-600 dark:bg-finze-500 text-white flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm">
                 ${dayLabel}
               </div>
-              <div class="min-w-0">
-                <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</h4>
-                <p class="text-[10px] text-slate-400">Vencimento dia ${dayLabel}</p>
+              <div class="min-w-0 flex-1">
+                <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white leading-snug break-words">${escapeHtml(item.name)}</h4>
+                <span class="text-xs font-display font-extrabold text-finze-600 dark:text-finze-300 sensitive-val block mt-0.5">
+                  ${formatBRL(item.amount)}
+                </span>
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs sm:text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
-                ${formatBRL(item.amount)}
-              </span>
               <button type="button" data-action="toggle-fixed-expense-paid" data-id="${safeId}" title="${isFixedExpensePaidInCurrentMonth(item.id) ? 'Pago neste mês' : 'Marcar como pago neste mês'}"
                 class="px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition ${
                   isFixedExpensePaidInCurrentMonth(item.id)

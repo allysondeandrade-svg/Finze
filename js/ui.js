@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=16';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=23';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=16';
+} from './store.js?v=23';
 
 export function escapeHtml(str) {
   return String(str ?? '')

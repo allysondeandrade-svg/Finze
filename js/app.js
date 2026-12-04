@@ -33,7 +33,8 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=21';
+} from './ui.js?v=22';
+import { parseInvoicePdf } from './pdfParser.js?v=22';
 
 let toastTimeout = null;
 let editingTxId = null;
@@ -621,38 +622,50 @@ function bindEvents() {
     }
   };
 
-  const createBulkRowElement = () => {
+  const createBulkRowElement = (initialData = null) => {
     const row = document.createElement('div');
     row.className =
       'bulk-row rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200/80 dark:border-[#1c3840] p-2 space-y-1.5';
-    row.dataset.owner = 'Allyson';
-    row.dataset.billingType = 'pontual';
+    const initOwner = initialData?.owner || 'Allyson';
+    const initType = initialData !== null ? (initialData.billingType ?? '') : 'pontual';
+    const initStartInst = initialData?.startInstallment || 1;
+    const initTotalInst = initialData?.totalInstallments || 2;
+    const initDesc = initialData?.description || '';
+    const initAmount = initialData?.amount ? formatBRLNumber(initialData.amount) : '';
+
+    row.dataset.owner = initOwner;
+    row.dataset.billingType = initType;
+
+    const btnClass = (active) =>
+      active
+        ? 'bulk-type-btn px-2 py-1 rounded-lg bg-finze-600 text-white text-[10px] font-bold flex items-center gap-1 transition'
+        : 'bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition';
 
     row.innerHTML = `
       <div class="flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-bulk-owner="Allyson" title="Allyson" class="bulk-owner-dot w-5 h-5 rounded-full ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316] transition" style="background:#15803d"></button>
-          <button type="button" data-bulk-owner="Elisangela" title="Elisangela" class="bulk-owner-dot w-5 h-5 rounded-full opacity-40 hover:opacity-80 transition" style="background:#7c3aed"></button>
-          <button type="button" data-bulk-owner="JBC ELETRO" title="JBC ELETRO" class="bulk-owner-dot w-5 h-5 rounded-full opacity-40 hover:opacity-80 transition" style="background:#ca8a04"></button>
+          <button type="button" data-bulk-owner="Allyson" title="Allyson" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'Allyson' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:#15803d"></button>
+          <button type="button" data-bulk-owner="Elisangela" title="Elisangela" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'Elisangela' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:#7c3aed"></button>
+          <button type="button" data-bulk-owner="JBC ELETRO" title="JBC ELETRO" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'JBC ELETRO' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:#ca8a04"></button>
         </div>
 
         <span class="w-px h-5 bg-slate-200 dark:bg-[#1c3840] shrink-0"></span>
 
         <div class="flex items-center gap-1 flex-wrap">
-          <button type="button" data-bulk-type="pontual" title="Pontual" class="bulk-type-btn px-2 py-1 rounded-lg bg-finze-600 text-white text-[10px] font-bold flex items-center gap-1 transition">
+          <button type="button" data-bulk-type="pontual" title="Pontual" class="${btnClass(initType === 'pontual')}">
             <i data-lucide="pin" class="w-3.5 h-3.5"></i>
           </button>
-          <button type="button" data-bulk-type="assinatura" title="Assinatura" class="bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition">
+          <button type="button" data-bulk-type="assinatura" title="Assinatura" class="${btnClass(initType === 'assinatura')}">
             <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
           </button>
-          <button type="button" data-bulk-type="parcelado" title="Parcelado" class="bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition">
+          <button type="button" data-bulk-type="parcelado" title="Parcelado" class="${btnClass(initType === 'parcelado')}">
             <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
           </button>
 
-          <div class="bulk-parcel-wrap hidden items-center gap-1 ml-1">
-            <input type="number" min="1" max="60" value="1" class="bulk-start-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
+          <div class="bulk-parcel-wrap ${initType === 'parcelado' ? 'flex' : 'hidden'} items-center gap-1 ml-1">
+            <input type="number" min="1" max="60" value="${initStartInst}" class="bulk-start-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
             <span class="text-[10px] text-slate-400">/</span>
-            <input type="number" min="2" max="60" value="2" class="bulk-total-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
+            <input type="number" min="2" max="60" value="${initTotalInst}" class="bulk-total-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
           </div>
         </div>
       </div>
@@ -667,6 +680,9 @@ function bindEvents() {
         </button>
       </div>
     `;
+
+    row.querySelector('.bulk-desc').value = initDesc;
+    row.querySelector('.bulk-amount').value = initAmount;
 
     // Cor do responsável
     row.querySelectorAll('.bulk-owner-dot').forEach((dot) => {
@@ -729,16 +745,50 @@ function bindEvents() {
     updateBulkSummary();
   };
 
-  const openBulkCardItemsModal = (cardId) => {
+  const openBulkCardItemsModal = (cardId, prefilledItems = null) => {
     const card = state.cards.find((c) => String(c.id) === String(cardId));
     if (!card) return;
     currentBulkCardId = card.id;
-    document.getElementById('bulkCardModalTitle').textContent = `Cadastro em massa — ${card.name}`;
-    document.getElementById('bulkCardRowsContainer').innerHTML = '';
-    appendBulkRows(5);
+    document.getElementById('bulkCardModalTitle').textContent = prefilledItems
+      ? `Fatura PDF — ${card.name}`
+      : `Cadastro em massa — ${card.name}`;
+    const container = document.getElementById('bulkCardRowsContainer');
+    container.innerHTML = '';
+    if (Array.isArray(prefilledItems) && prefilledItems.length > 0) {
+      prefilledItems.forEach((item) => container.appendChild(createBulkRowElement(item)));
+      updateBulkSummary();
+    } else {
+      appendBulkRows(5);
+    }
     document.getElementById('bulkCardItemsModal').classList.remove('hidden');
     if (window.lucide) window.lucide.createIcons();
   };
+
+  // Upload de PDF da fatura
+  let pendingPdfCardId = null;
+  const pdfInput = document.getElementById('cardPdfFileInput');
+  if (pdfInput) {
+    pdfInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      const cardId = pendingPdfCardId;
+      e.target.value = '';
+      if (!file || !cardId) return;
+
+      showToast('Lendo fatura PDF...');
+      try {
+        const items = await parseInvoicePdf(file);
+        if (!items.length) {
+          showToast('Nenhum lançamento encontrado neste PDF');
+          return;
+        }
+        openBulkCardItemsModal(cardId, items);
+        showToast(`${items.length} ${items.length === 1 ? 'item encontrado' : 'itens encontrados'} no PDF!`);
+      } catch (err) {
+        console.error('[Finze PDF]', err);
+        showToast('Erro ao ler o PDF da fatura');
+      }
+    });
+  }
 
   const closeBulkCardItemsModal = () => {
     document.getElementById('bulkCardItemsModal').classList.add('hidden');
@@ -913,6 +963,9 @@ function bindEvents() {
       openAddCardItemModal(target.dataset.id);
     } else if (action === 'open-bulk-card-items') {
       openBulkCardItemsModal(target.dataset.id);
+    } else if (action === 'open-pdf-card-items') {
+      pendingPdfCardId = target.dataset.id;
+      document.getElementById('cardPdfFileInput')?.click();
     } else if (action === 'delete-card-item') {
       removeCardItem(target.dataset.id, renderSyncBadge);
       renderCardsTab();

@@ -45,6 +45,13 @@
 
   <link rel="stylesheet" href="./css/styles.css" />
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
 </head>
 <body class="min-h-screen bg-[#f2f6f7] dark:bg-[#050d10] text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-300">
 
@@ -785,6 +792,7 @@
 
   </div>
 
-  <script type="module" src="./js/app.js?v=21"></script>
+  <input id="cardPdfFileInput" type="file" accept="application/pdf" class="hidden" />
+  <script type="module" src="./js/app.js?v=22"></script>
 </body>
 </html>

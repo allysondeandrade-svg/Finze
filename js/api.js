@@ -2,7 +2,7 @@
 // Finze — Camada de Dados (LocalStorage + Google Sheets via Apps Script)
 // ============================================================================
 
-import { APP_CONFIG, DEFAULT_CARDS, DEFAULT_FIXED_EXPENSES, EXPENSE_CATEGORIES, createSeedData } from './config.js?v=23';
+import { APP_CONFIG, DEFAULT_CARDS, DEFAULT_FIXED_EXPENSES, EXPENSE_CATEGORIES, createSeedData } from './config.js?v=24';
 
 export function loadSettings() {
   try {

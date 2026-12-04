@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=23';
+import { MONTH_NAMES } from './config.js?v=24';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,7 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=23';
+} from './api.js?v=24';
 
 const now = new Date();
 const initialData = loadLocalData();

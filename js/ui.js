@@ -268,9 +268,14 @@ function buildTransactionCardHTML(tx, allowDelete = true) {
 
         ${
           allowDelete
-            ? `<button type="button" data-action="delete-tx" data-id="${safeId}" title="Excluir lançamento" class="w-7 h-7 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>`
+            ? `<div class="flex items-center gap-1">
+                <button type="button" data-action="edit-tx" data-id="${safeId}" title="Editar lançamento" class="w-7 h-7 rounded-xl text-slate-400 hover:text-finze-500 hover:bg-finze-500/10 flex items-center justify-center transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-action="delete-tx" data-id="${safeId}" title="Excluir lançamento" class="w-7 h-7 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>`
             : ''
         }
       </div>
@@ -304,6 +309,22 @@ export function renderGroupedTransactions() {
       t.method.toLowerCase().includes(q);
     return matchType && matchStatus && matchQuery;
   });
+
+  const pendingSummaryEl = document.getElementById('lancamentosPendingSummary');
+  if (pendingSummaryEl) {
+    if (state.filterStatus === 'pending') {
+      const pendingTotal = filtered.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const labelEl = document.getElementById('lancamentosPendingLabel');
+      const totalEl = document.getElementById('lancamentosPendingTotal');
+      if (labelEl) {
+        labelEl.textContent = `Total Pendente (${filtered.length} ${filtered.length === 1 ? 'item' : 'itens'})`;
+      }
+      if (totalEl) totalEl.textContent = formatBRL(pendingTotal);
+      pendingSummaryEl.classList.remove('hidden');
+    } else {
+      pendingSummaryEl.classList.add('hidden');
+    }
+  }
 
   const container = document.getElementById('groupedTransactionsList');
   if (!filtered.length) {

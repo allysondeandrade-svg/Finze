@@ -258,6 +258,14 @@
           <button type="button" data-status="pending" class="status-pill px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#0d1c21] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#183138]">Pendentes</button>
         </div>
 
+        <div id="lancamentosPendingSummary" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+            <span id="lancamentosPendingLabel" class="text-xs font-bold text-amber-700 dark:text-amber-300">Total Pendente</span>
+          </div>
+          <span id="lancamentosPendingTotal" class="text-sm font-display font-extrabold text-amber-700 dark:text-amber-300 sensitive-val">R$ 0,00</span>
+        </div>
+
         <div id="groupedTransactionsList" class="space-y-4"></div>
       </section>
 
@@ -385,7 +393,7 @@
         <div class="w-10 h-1 bg-slate-300 dark:bg-[#23434d] rounded-full mx-auto mb-3"></div>
 
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-base font-display font-bold text-slate-900 dark:text-white">Novo Lançamento</h3>
+          <h3 id="addTxModalTitle" class="text-base font-display font-bold text-slate-900 dark:text-white">Novo Lançamento</h3>
           <button id="closeAddModalBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#132930] flex items-center justify-center text-slate-500 dark:text-slate-300">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -777,6 +785,6 @@
 
   </div>
 
-  <script type="module" src="./js/app.js?v=20"></script>
+  <script type="module" src="./js/app.js?v=21"></script>
 </body>
 </html>

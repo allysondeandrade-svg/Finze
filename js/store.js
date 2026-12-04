@@ -182,6 +182,25 @@ export function addTransaction(txData, onSyncChange) {
   return newTx;
 }
 
+export function updateTransaction(id, txData, onSyncChange) {
+  const tx = state.transactions.find((t) => String(t.id) === String(id));
+  if (!tx) return null;
+
+  const dateStr = txData.date || tx.date || new Date().toISOString().slice(0, 10);
+  tx.monthId = dateStr.slice(0, 7);
+  tx.date = dateStr;
+  tx.title = txData.title.trim();
+  tx.category = txData.category;
+  tx.method = txData.method;
+  tx.amount = Number(txData.amount);
+  tx.type = txData.type;
+  tx.status = txData.status;
+
+  persistLocal();
+  syncMutation('addTransaction', tx, onSyncChange);
+  return tx;
+}
+
 export function toggleTransactionStatus(id, onSyncChange) {
   const tx = state.transactions.find((t) => String(t.id) === String(id));
   if (!tx) return null;

@@ -7,6 +7,7 @@ import {
   state,
   shiftMonth,
   addTransaction,
+  updateTransaction,
   toggleTransactionStatus,
   removeTransaction,
   updateCategoryLimit,
@@ -22,7 +23,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=16';
+} from './store.js?v=21';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -32,9 +33,10 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=18';
+} from './ui.js?v=21';
 
 let toastTimeout = null;
+let editingTxId = null;
 let currentEditAction = null;
 let activeCardIdForModal = null;
 let selectedCardOwner = 'Allyson';
@@ -128,17 +130,38 @@ function switchTab(tabName) {
 }
 
 // ==================== BOTTOM SHEET: NOVA ANOTAÇÃO ====================
-function openAddModal() {
+function openAddModal(txToEdit = null) {
   const modal = document.getElementById('addTxModal');
   const backdrop = document.getElementById('modalBackdrop');
   const panel = document.getElementById('modalPanel');
+  const titleEl = document.getElementById('addTxModalTitle');
   const dateInput = document.getElementById('txDate');
 
-  if (!dateInput.value) {
+  if (txToEdit) {
+    editingTxId = txToEdit.id;
+    if (titleEl) titleEl.textContent = 'Editar Lançamento';
+    setTxType(txToEdit.type || 'expense');
+    document.getElementById('txAmount').value = formatBRLNumber(txToEdit.amount || 0);
+    document.getElementById('txTitle').value = txToEdit.title || '';
+    if (txToEdit.type !== 'income') {
+      setSelectedTxCategory(txToEdit.category || 'Comida');
+    }
+    setSelectedTxMethod(txToEdit.method || 'Pix');
+    setSelectedTxStatus(txToEdit.status || 'paid');
+    dateInput.value = txToEdit.date || new Date().toISOString().slice(0, 10);
+  } else {
+    editingTxId = null;
+    if (titleEl) titleEl.textContent = 'Novo Lançamento';
+    document.getElementById('transactionForm').reset();
+    setTxType('expense');
+    setSelectedTxCategory('Comida');
+    setSelectedTxMethod('Pix');
+    setSelectedTxStatus('paid');
     dateInput.value = new Date().toISOString().slice(0, 10);
   }
 
   modal.classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
   requestAnimationFrame(() => {
     backdrop.classList.remove('opacity-0');
     panel.classList.remove('translate-y-full');
@@ -150,6 +173,7 @@ function closeAddModal() {
   const backdrop = document.getElementById('modalBackdrop');
   const panel = document.getElementById('modalPanel');
 
+  editingTxId = null;
   backdrop.classList.add('opacity-0');
   panel.classList.add('translate-y-full');
   setTimeout(() => modal.classList.add('hidden'), 280);
@@ -440,7 +464,7 @@ function bindEvents() {
   });
 
   // Bottom Sheet: Nova Anotação
-  document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+  document.getElementById('openAddModalBtn').addEventListener('click', () => openAddModal(null));
   document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
   document.getElementById('modalBackdrop').addEventListener('click', closeAddModal);
   document.getElementById('typeExpenseBtn').addEventListener('click', () => setTxType('expense'));
@@ -457,17 +481,20 @@ function bindEvents() {
 
     if (!amount || amount <= 0 || !title) return;
 
-    addTransaction(
-      { amount, title, category, method, date, status, type: state.newTxType },
-      renderSyncBadge
-    );
+    const txPayload = { amount, title, category, method, date, status, type: state.newTxType };
+    const wasEditing = Boolean(editingTxId);
+    if (wasEditing) {
+      updateTransaction(editingTxId, txPayload, renderSyncBadge);
+    } else {
+      addTransaction(txPayload, renderSyncBadge);
+    }
 
     e.target.reset();
     document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
     setTxType('expense');
     closeAddModal();
     renderAll();
-    showToast('Salvo no Finze!');
+    showToast(wasEditing ? 'Lançamento atualizado!' : 'Salvo no Finze!');
   });
 
   // Modal de item na fatura do cartão
@@ -868,6 +895,9 @@ function bindEvents() {
         renderAll();
         showToast(tx.status === 'paid' ? 'Marcado como pago!' : 'Marcado como pendente');
       }
+    } else if (action === 'edit-tx') {
+      const tx = state.transactions.find((t) => String(t.id) === String(target.dataset.id));
+      if (tx) openAddModal(tx);
     } else if (action === 'delete-tx') {
       removeTransaction(target.dataset.id, renderSyncBadge);
       renderAll();

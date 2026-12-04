@@ -602,28 +602,24 @@ function bindEvents() {
     row.dataset.billingType = 'pontual';
 
     row.innerHTML = `
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" data-bulk-owner="Allyson" title="Allyson" class="bulk-owner-dot w-5 h-5 rounded-full ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316] transition" style="background:#15803d"></button>
           <button type="button" data-bulk-owner="Elisangela" title="Elisangela" class="bulk-owner-dot w-5 h-5 rounded-full opacity-40 hover:opacity-80 transition" style="background:#7c3aed"></button>
           <button type="button" data-bulk-owner="JBC ELETRO" title="JBC ELETRO" class="bulk-owner-dot w-5 h-5 rounded-full opacity-40 hover:opacity-80 transition" style="background:#ca8a04"></button>
         </div>
 
-        <input type="text" placeholder="Descrição..." class="bulk-desc flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-finze-400" />
+        <span class="w-px h-5 bg-slate-200 dark:bg-[#1c3840] shrink-0"></span>
 
-        <input type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" class="bulk-amount w-24 shrink-0 px-2 py-1.5 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-xs font-display font-bold text-right text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-finze-400" />
-      </div>
-
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1 flex-wrap">
           <button type="button" data-bulk-type="pontual" title="Pontual" class="bulk-type-btn px-2 py-1 rounded-lg bg-finze-600 text-white text-[10px] font-bold flex items-center gap-1 transition">
-            <i data-lucide="calendar" class="w-3 h-3"></i>
+            <i data-lucide="pin" class="w-3.5 h-3.5"></i>
           </button>
           <button type="button" data-bulk-type="assinatura" title="Assinatura" class="bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition">
-            <i data-lucide="repeat" class="w-3 h-3"></i>
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
           </button>
           <button type="button" data-bulk-type="parcelado" title="Parcelado" class="bulk-type-btn px-2 py-1 rounded-lg bg-white dark:bg-[#0d1c21] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#183138] text-[10px] font-bold flex items-center gap-1 transition">
-            <i data-lucide="layers" class="w-3 h-3"></i>
+            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
           </button>
 
           <div class="bulk-parcel-wrap hidden items-center gap-1 ml-1">
@@ -632,9 +628,15 @@ function bindEvents() {
             <input type="number" min="2" max="60" value="2" class="bulk-total-inst w-10 px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#0d1c21] border border-slate-200 dark:border-[#183138] text-[11px] font-bold text-center text-slate-900 dark:text-white" />
           </div>
         </div>
+      </div>
 
-        <button type="button" class="bulk-remove-row w-6 h-6 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition" title="Remover linha">
-          <i data-lucide="x" class="w-3 h-3"></i>
+      <div class="flex items-center gap-1.5">
+        <input type="text" placeholder="Descrição..." class="bulk-desc flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-finze-400" />
+
+        <input type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 00,00" class="bulk-amount w-28 shrink-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#0d1c21] border border-slate-200/80 dark:border-[#183138] text-xs font-display font-bold text-right text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-finze-400" />
+
+        <button type="button" class="bulk-remove-row w-6 h-6 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition shrink-0" title="Remover linha">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     `;

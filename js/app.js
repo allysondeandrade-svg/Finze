@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=15';
+import { APP_CONFIG } from './config.js?v=16';
 import {
   state,
   shiftMonth,
@@ -22,7 +22,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=15';
+} from './store.js?v=16';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -32,7 +32,7 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=15';
+} from './ui.js?v=16';
 
 let toastTimeout = null;
 let currentEditAction = null;
@@ -164,6 +164,37 @@ function setSelectedTxCategory(cat) {
     btn.className = active
       ? 'tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border border-finze-500 bg-finze-600 text-white shadow-sm transition'
       : 'tx-cat-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-600 dark:text-slate-300 hover:border-finze-400 transition';
+  });
+}
+
+function setSelectedTxMethod(method) {
+  const input = document.getElementById('txMethod');
+  if (input) input.value = method;
+
+  document.querySelectorAll('.tx-method-btn').forEach((btn) => {
+    const active = btn.dataset.txMethod === method;
+    btn.className = active
+      ? 'tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border border-finze-500 bg-finze-600 text-white shadow-sm transition'
+      : 'tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-600 dark:text-slate-300 hover:border-finze-400 transition';
+  });
+}
+
+function setSelectedTxStatus(status) {
+  const input = document.getElementById('txStatus');
+  if (input) input.value = status;
+
+  document.querySelectorAll('.tx-status-btn').forEach((btn) => {
+    const isThis = btn.dataset.txStatus === status;
+    if (isThis && status === 'paid') {
+      btn.className =
+        'tx-status-btn py-2 rounded-2xl border border-emerald-500 bg-emerald-600 text-white text-xs font-bold shadow-sm transition';
+    } else if (isThis && status === 'pending') {
+      btn.className =
+        'tx-status-btn py-2 rounded-2xl border border-amber-500 bg-amber-500 text-white text-xs font-bold shadow-sm transition';
+    } else {
+      btn.className =
+        'tx-status-btn py-2 rounded-2xl border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-600 dark:text-slate-300 text-xs font-bold hover:border-finze-400 transition';
+    }
   });
 }
 
@@ -476,13 +507,27 @@ function bindEvents() {
     showToast('Item adicionado na fatura!');
   });
 
-  // Seletor de categoria por ícone no modal Novo Lançamento
+  // Seletores de categoria, forma de pagamento e status no modal Novo Lançamento
   document.querySelectorAll('.tx-cat-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       setSelectedTxCategory(btn.dataset.txCategory);
     });
   });
   setSelectedTxCategory('Comida');
+
+  document.querySelectorAll('.tx-method-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setSelectedTxMethod(btn.dataset.txMethod);
+    });
+  });
+  setSelectedTxMethod('Pix');
+
+  document.querySelectorAll('.tx-status-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setSelectedTxStatus(btn.dataset.txStatus);
+    });
+  });
+  setSelectedTxStatus('paid');
 
   // Modal de edição manual
   document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
@@ -576,16 +621,20 @@ function bindEvents() {
     }
 
     if (currentMetaEdit.kind === 'card') {
-      updateCardMeta(currentMetaEdit.id, { name, dueDay });
+      updateCardMeta(currentMetaEdit.id, { name, dueDay }, renderSyncBadge);
       renderCardsTab();
       showToast('Cartão atualizado!');
     } else {
       const amount = parseCurrencyInput(document.getElementById('editItemMetaAmount').value);
-      updateFixedExpenseMeta(currentMetaEdit.id, {
-        name,
-        dueDay,
-        amount: !isNaN(amount) && amount > 0 ? amount : undefined,
-      });
+      updateFixedExpenseMeta(
+        currentMetaEdit.id,
+        {
+          name,
+          dueDay,
+          amount: !isNaN(amount) && amount > 0 ? amount : undefined,
+        },
+        renderSyncBadge
+      );
       renderFixedExpensesTab();
       showToast('Despesa atualizada!');
     }
@@ -648,7 +697,7 @@ function bindEvents() {
       if (window.lucide) window.lucide.createIcons();
       showToast('Item removido da fatura');
     } else if (action === 'toggle-card-paid') {
-      const paid = toggleCardPaidInCurrentMonth(target.dataset.id);
+      const paid = toggleCardPaidInCurrentMonth(target.dataset.id, renderSyncBadge);
       renderCardsTab();
       applyPrivacyMode();
       if (window.lucide) window.lucide.createIcons();
@@ -656,7 +705,7 @@ function bindEvents() {
     } else if (action === 'edit-card') {
       openEditItemMetaModal('card', target.dataset.id);
     } else if (action === 'toggle-fixed-expense-paid') {
-      const paid = toggleFixedExpensePaidInCurrentMonth(target.dataset.id);
+      const paid = toggleFixedExpensePaidInCurrentMonth(target.dataset.id, renderSyncBadge);
       renderFixedExpensesTab();
       applyPrivacyMode();
       if (window.lucide) window.lucide.createIcons();

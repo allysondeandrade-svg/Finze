@@ -2,7 +2,7 @@
 // Finze — Camada de Dados (LocalStorage + Google Sheets via Apps Script)
 // ============================================================================
 
-import { APP_CONFIG, DEFAULT_CARDS, DEFAULT_FIXED_EXPENSES, EXPENSE_CATEGORIES, createSeedData } from './config.js?v=15';
+import { APP_CONFIG, DEFAULT_CARDS, DEFAULT_FIXED_EXPENSES, EXPENSE_CATEGORIES, createSeedData } from './config.js?v=16';
 
 export function loadSettings() {
   try {
@@ -91,13 +91,13 @@ export function resetLocalData() {
 /**
  * Verifica conexão com a planilha Google Sheets via Apps Script (aba padrão: "Dez").
  */
-export async function fetchFromSheets(appsScriptUrl, sheetName = APP_CONFIG.defaultSheetName || 'Dez') {
+export async function fetchFromSheets(appsScriptUrl) {
   if (!appsScriptUrl) {
     return { ok: false, reason: 'no_url' };
   }
 
   const sep = appsScriptUrl.includes('?') ? '&' : '?';
-  const url = `${appsScriptUrl}${sep}action=getSheet&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
+  const url = `${appsScriptUrl}${sep}action=getAll&_t=${Date.now()}`;
   const response = await fetch(url, { method: 'GET' });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);

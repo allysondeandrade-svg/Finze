@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=15';
+import { MONTH_NAMES } from './config.js?v=16';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,7 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=15';
+} from './api.js?v=16';
 
 const now = new Date();
 const initialData = loadLocalData();
@@ -90,13 +90,6 @@ async function syncMutation(action, payload, onSyncChange) {
     return;
   }
 
-  // Enquanto a estrutura de colunas da aba "Dez" está sendo definida,
-  // mantemos as alterações salvas localmente sem enviar ações ainda não mapeadas.
-  if (action !== 'ensureSheet' && action !== 'appendRow') {
-    onSyncChange?.();
-    return;
-  }
-
   state.syncStatus = 'syncing';
   onSyncChange?.();
 
@@ -126,17 +119,33 @@ export async function syncWithSheets(onSyncChange) {
   try {
     const res = await fetchFromSheets(url);
     if (res.data) {
-      if (Array.isArray(res.data.transactions)) {
+      if (Array.isArray(res.data.transactions) && res.data.transactions.length > 0) {
         state.transactions = res.data.transactions;
       }
       if (res.data.categoryLimits && Object.keys(res.data.categoryLimits).length > 0) {
-        state.categoryLimits = res.data.categoryLimits;
+        state.categoryLimits = { ...state.categoryLimits, ...res.data.categoryLimits };
       }
       if (Array.isArray(res.data.cards) && res.data.cards.length > 0) {
-        state.cards = res.data.cards;
+        const byId = Object.fromEntries(res.data.cards.map((c) => [c.id, c]));
+        state.cards = state.cards.map((c) => (byId[c.id] ? { ...c, ...byId[c.id] } : c));
+        res.data.cards.forEach((c) => {
+          if (!state.cards.some((existing) => existing.id === c.id)) {
+            state.cards.push(c);
+          }
+        });
+        state.cards.sort((a, b) => Number(a.dueDay || 1) - Number(b.dueDay || 1));
       }
-      if (Array.isArray(res.data.cardItems)) {
+      if (Array.isArray(res.data.cardItems) && res.data.cardItems.length > 0) {
         state.cardItems = res.data.cardItems;
+      }
+      if (Array.isArray(res.data.fixedExpenses) && res.data.fixedExpenses.length > 0) {
+        state.fixedExpenses = res.data.fixedExpenses;
+      }
+      if (res.data.cardPaidByMonth && Object.keys(res.data.cardPaidByMonth).length > 0) {
+        state.cardPaidByMonth = res.data.cardPaidByMonth;
+      }
+      if (res.data.fixedExpensePaidByMonth && Object.keys(res.data.fixedExpensePaidByMonth).length > 0) {
+        state.fixedExpensePaidByMonth = res.data.fixedExpensePaidByMonth;
       }
       persistLocal();
     }
@@ -360,15 +369,20 @@ export function removeFixedExpense(expenseId, onSyncChange) {
 
   const item = state.fixedExpenses[idx];
   const currentMonthId = getCurrentMonthId();
+  const isHardDelete = monthDiff(item.startMonthId || '2000-01', currentMonthId) <= 0;
 
-  if (monthDiff(item.startMonthId || '2000-01', currentMonthId) <= 0) {
+  if (isHardDelete) {
     state.fixedExpenses.splice(idx, 1);
   } else {
     item.deletedFromMonthId = currentMonthId;
   }
 
   persistLocal();
-  syncMutation('deleteFixedExpense', { id: expenseId, monthId: currentMonthId }, onSyncChange);
+  syncMutation(
+    'deleteFixedExpense',
+    { id: expenseId, monthId: currentMonthId, hardDelete: isHardDelete, expense: item },
+    onSyncChange
+  );
 }
 
 export function isCardPaidInCurrentMonth(cardId) {
@@ -376,16 +390,18 @@ export function isCardPaidInCurrentMonth(cardId) {
   return Boolean(state.cardPaidByMonth?.[mId]?.[cardId]);
 }
 
-export function toggleCardPaidInCurrentMonth(cardId) {
+export function toggleCardPaidInCurrentMonth(cardId, onSyncChange) {
   const mId = getCurrentMonthId();
   if (!state.cardPaidByMonth[mId]) state.cardPaidByMonth[mId] = {};
   const next = !state.cardPaidByMonth[mId][cardId];
   state.cardPaidByMonth[mId][cardId] = next;
   persistLocal();
+  const card = state.cards.find((c) => String(c.id) === String(cardId));
+  syncMutation('toggleCardPaid', { id: cardId, monthId: mId, paid: next, card }, onSyncChange);
   return next;
 }
 
-export function updateCardMeta(cardId, { name, dueDay }) {
+export function updateCardMeta(cardId, { name, dueDay }, onSyncChange) {
   const card = state.cards.find((c) => String(c.id) === String(cardId));
   if (!card) return null;
   if (name && name.trim()) card.name = name.trim();
@@ -393,6 +409,7 @@ export function updateCardMeta(cardId, { name, dueDay }) {
   if (!isNaN(parsedDay)) card.dueDay = Math.max(1, Math.min(31, parsedDay));
   state.cards.sort((a, b) => Number(a.dueDay || 1) - Number(b.dueDay || 1));
   persistLocal();
+  syncMutation('upsertCard', card, onSyncChange);
   return card;
 }
 
@@ -401,16 +418,18 @@ export function isFixedExpensePaidInCurrentMonth(expenseId) {
   return Boolean(state.fixedExpensePaidByMonth?.[mId]?.[expenseId]);
 }
 
-export function toggleFixedExpensePaidInCurrentMonth(expenseId) {
+export function toggleFixedExpensePaidInCurrentMonth(expenseId, onSyncChange) {
   const mId = getCurrentMonthId();
   if (!state.fixedExpensePaidByMonth[mId]) state.fixedExpensePaidByMonth[mId] = {};
   const next = !state.fixedExpensePaidByMonth[mId][expenseId];
   state.fixedExpensePaidByMonth[mId][expenseId] = next;
   persistLocal();
+  const expense = state.fixedExpenses.find((e) => String(e.id) === String(expenseId));
+  syncMutation('toggleFixedExpensePaid', { id: expenseId, monthId: mId, paid: next, expense }, onSyncChange);
   return next;
 }
 
-export function updateFixedExpenseMeta(expenseId, { name, dueDay, amount }) {
+export function updateFixedExpenseMeta(expenseId, { name, dueDay, amount }, onSyncChange) {
   const item = state.fixedExpenses.find((e) => String(e.id) === String(expenseId));
   if (!item) return null;
   if (name && name.trim()) item.name = name.trim();
@@ -420,6 +439,7 @@ export function updateFixedExpenseMeta(expenseId, { name, dueDay, amount }) {
     item.amount = Number(amount);
   }
   persistLocal();
+  syncMutation('updateFixedExpense', item, onSyncChange);
   return item;
 }
 

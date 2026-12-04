@@ -439,14 +439,30 @@
           </div>
 
           <div>
-            <label for="txMethod" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Meio / Cartão</label>
-            <select id="txMethod" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
-              <option value="Pix">Pix</option>
-              <option value="Débito">Débito</option>
-              <option value="Crédito">Crédito</option>
-              <option value="Dinheiro">Dinheiro</option>
-              <option value="VR">VR (Vale-Refeição)</option>
-            </select>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Meio / Cartão</label>
+            <input id="txMethod" type="hidden" value="Pix" />
+            <div id="txMethodGrid" class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-tx-method="Pix" class="tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Pix</span>
+              </button>
+              <button type="button" data-tx-method="Débito" class="tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Débito</span>
+              </button>
+              <button type="button" data-tx-method="Crédito" class="tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="credit-card" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Crédito</span>
+              </button>
+              <button type="button" data-tx-method="Dinheiro" class="tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">Dinheiro</span>
+              </button>
+              <button type="button" data-tx-method="VR" class="tx-method-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition">
+                <i data-lucide="ticket" class="w-4 h-4"></i>
+                <span class="text-[10px] font-semibold leading-none">VR</span>
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -456,11 +472,16 @@
             </div>
 
             <div>
-              <label for="txStatus" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
-              <select id="txStatus" class="w-full px-3 py-2 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400">
-                <option value="paid">Já pago / Recebido</option>
-                <option value="pending">A pagar / Pendente</option>
-              </select>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+              <input id="txStatus" type="hidden" value="paid" />
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-tx-status="paid" class="tx-status-btn py-2 rounded-2xl border text-xs font-bold transition">
+                  Pago
+                </button>
+                <button type="button" data-tx-status="pending" class="tx-status-btn py-2 rounded-2xl border text-xs font-bold transition">
+                  Pendente
+                </button>
+              </div>
             </div>
           </div>
 
@@ -707,6 +728,6 @@
 
   </div>
 
-  <script type="module" src="./js/app.js?v=15"></script>
+  <script type="module" src="./js/app.js?v=16"></script>
 </body>
 </html>

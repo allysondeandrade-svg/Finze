@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=25';
+import { APP_CONFIG } from './config.js?v=26';
 import {
   state,
   shiftMonth,
@@ -23,7 +23,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=25';
+} from './store.js?v=26';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -33,8 +33,8 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=25';
-import { parseInvoicePdf } from './pdfParser.js?v=25';
+} from './ui.js?v=26';
+import { parseInvoiceFile } from './pdfParser.js?v=26';
 
 let toastTimeout = null;
 let editingTxId = null;
@@ -774,18 +774,18 @@ function bindEvents() {
       e.target.value = '';
       if (!file || !cardId) return;
 
-      showToast('Lendo fatura PDF...');
+      showToast('Lendo fatura...');
       try {
-        const items = await parseInvoicePdf(file);
+        const items = await parseInvoiceFile(file);
         if (!items.length) {
-          showToast('Nenhum lançamento encontrado neste PDF');
+          showToast('Nenhum lançamento encontrado nesta fatura');
           return;
         }
         openBulkCardItemsModal(cardId, items);
-        showToast(`${items.length} ${items.length === 1 ? 'item encontrado' : 'itens encontrados'} no PDF!`);
+        showToast(`${items.length} ${items.length === 1 ? 'item encontrado' : 'itens encontrados'} na fatura!`);
       } catch (err) {
-        console.error('[Finze PDF]', err);
-        showToast('Erro ao ler o PDF da fatura');
+        console.error('[Finze Fatura]', err);
+        showToast('Erro ao ler o arquivo da fatura');
       }
     });
   }

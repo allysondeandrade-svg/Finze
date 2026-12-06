@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=25';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=26';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=25';
+} from './store.js?v=26';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -605,7 +605,7 @@ export function renderCardsTab() {
                 <button type="button" data-action="open-pdf-card-items" data-id="${safeId}"
                   class="w-full py-2 px-1 rounded-xl border border-dashed border-finze-400/60 dark:border-finze-500/50 text-[11px] font-semibold text-finze-600 dark:text-finze-300 hover:bg-finze-50 dark:hover:bg-finze-900/40 flex items-center justify-center gap-1 transition">
                   <i data-lucide="file-up" class="w-3.5 h-3.5 shrink-0"></i>
-                  <span class="truncate">Subir PDF</span>
+                  <span class="truncate">Subir Fatura</span>
                 </button>
               </div>
             </div>

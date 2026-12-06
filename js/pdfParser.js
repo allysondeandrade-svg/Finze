@@ -218,3 +218,125 @@ export async function parseInvoicePdf(file) {
 
   return parsedItems;
 }
+
+function parseFlexibleAmount(str) {
+  const cleaned = String(str || '')
+    .replace(/R\$/gi, '')
+    .replace(/\s+/g, '')
+    .trim();
+  if (!cleaned) return NaN;
+
+  // Formato BR (1.234,56 ou 360,00)
+  if (cleaned.includes(',')) {
+    return parseFloat(cleaned.replace(/\./g, '').replace(',', '.'));
+  }
+  // Formato US / Nubank CSV (360.00 ou 1234.56)
+  return parseFloat(cleaned);
+}
+
+function splitCsvLine(line, delimiter) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+/**
+ * Extrai lançamentos de fatura a partir de um arquivo CSV (Nubank, C6, Inter, Itaú, PicPay, etc.).
+ */
+export async function parseInvoiceCsv(file) {
+  const text = await file.text();
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (!lines.length) return [];
+
+  // Detecta delimitador predominante (; ou , ou tab)
+  const sample = lines[0];
+  const semiCount = (sample.match(/;/g) || []).length;
+  const commaCount = (sample.match(/,/g) || []).length;
+  const tabCount = (sample.match(/\t/g) || []).length;
+  const delimiter = tabCount > semiCount && tabCount > commaCount ? '\t' : semiCount >= commaCount && semiCount > 0 ? ';' : ',';
+
+  const rows = lines.map((l) => splitCsvLine(l, delimiter));
+  const firstRowLower = rows[0].map((c) => c.toLowerCase());
+
+  let descIdx = firstRowLower.findIndex((h) =>
+    /(descri|estabelec|title|lan[çc]amento|hist[oó]rico|nome|merchant)/i.test(h)
+  );
+  let amountIdx = firstRowLower.findIndex((h) =>
+    /(valor\s*\(em\s*r\$\)|valor|amount|pre[çc]o|total)/i.test(h)
+  );
+  const parcelIdx = firstRowLower.findIndex((h) => /parcela/i.test(h));
+
+  const hasHeader = descIdx !== -1 || amountIdx !== -1;
+  const startRow = hasHeader ? 1 : 0;
+
+  // Fallback se não houver cabeçalho reconhecido (ex: Data, Descrição, Valor)
+  if (descIdx === -1) descIdx = rows[startRow]?.length >= 3 ? 1 : 0;
+  if (amountIdx === -1) amountIdx = (rows[startRow]?.length || 1) - 1;
+
+  const parsedItems = [];
+
+  for (let i = startRow; i < rows.length; i++) {
+    const cols = rows[i];
+    if (!cols || cols.length < 2) continue;
+
+    const rawDesc = String(cols[descIdx] || '').trim();
+    const rawAmountStr = String(cols[amountIdx] || '').trim();
+    if (!rawDesc || !rawAmountStr) continue;
+
+    if (IGNORED_LINE_PATTERNS.some((rx) => rx.test(rawDesc))) continue;
+
+    const amount = parseFlexibleAmount(rawAmountStr);
+    if (isNaN(amount) || amount <= 0) continue;
+
+    const parcelCell = parcelIdx !== -1 ? String(cols[parcelIdx] || '').trim() : '';
+    const billing = detectBillingType(parcelCell ? `${rawDesc} ${parcelCell}` : rawDesc);
+    const description = normalizeDescription(rawDesc);
+
+    parsedItems.push({
+      description,
+      amount,
+      owner: 'Allyson',
+      billingType: billing.billingType,
+      startInstallment: billing.startInstallment,
+      totalInstallments: billing.totalInstallments,
+    });
+  }
+
+  return parsedItems;
+}
+
+/**
+ * Aceita automaticamente arquivo PDF ou CSV de fatura.
+ */
+export async function parseInvoiceFile(file) {
+  const name = String(file?.name || '').toLowerCase();
+  const type = String(file?.type || '').toLowerCase();
+  if (name.endsWith('.csv') || type.includes('csv')) {
+    return parseInvoiceCsv(file);
+  }
+  return parseInvoicePdf(file);
+}

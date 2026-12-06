@@ -120,7 +120,7 @@ function detectBillingType(description) {
  */
 function extractLinesFromTextContent(textContent, pageWidth = 600) {
   const rows = [];
-  const yTolerance = 3.5;
+  const yTolerance = 5.5;
 
   for (const item of textContent.items) {
     const text = String(item.str || '').trim();
@@ -189,8 +189,40 @@ export async function parseInvoicePdf(file) {
 
   const parsedItems = [];
   const seenKeys = new Set();
+  let inSimulationBlock = false;
+  let detectedInvoiceTotal = null;
+
+  const totalPatterns = [
+    /Total\s+geral\s+dos\s+lan[çc]amentos\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
+    /Subtotal\s+dos\s+lan[çc]amentos\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
+    /Total\s+dos\s+lan[çc]amentos\s+atuais\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
+    /Total\s+(?:da\s+sua\s+fatura|da\s+fatura|desta\s+fatura)\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
+  ];
 
   for (const line of candidateLines) {
+    // Detecta o valor total oficial da fatura para conferência
+    if (detectedInvoiceTotal === null) {
+      for (const rx of totalPatterns) {
+        const tm = line.match(rx);
+        if (tm) {
+          const val = parseBRLAmount(tm[1]);
+          if (val > 0) {
+            detectedInvoiceTotal = val;
+            break;
+          }
+        }
+      }
+    }
+
+    // Ignora blocos de simulação de crédito rotativo / pagamento mínimo
+    if (/Encargos\s+pr[oó]ximos\s+per[ií]odos|Em\s+caso\s+de\s+pagamento\s+m[ií]nimo|Simula[çc][aã]o\s+de\s+Compras/i.test(line)) {
+      inSimulationBlock = true;
+      continue;
+    }
+    if (/Transa[çc][õo]es\s+Nacionais|Lan[çc]amentos:\s*(compras|produtos)|Despesas\s+da\s+fatura|Todos\s+os\s+lan[çc]amentos/i.test(line)) {
+      inSimulationBlock = false;
+    }
+
     if (IGNORED_LINE_PATTERNS.some((rx) => rx.test(line))) continue;
 
     let rawDate = '';
@@ -203,13 +235,15 @@ export async function parseInvoicePdf(file) {
       rawDate = match[1].trim();
       rawDesc = match[2].trim();
       rawAmount = match[3].trim();
-    } else {
+    } else if (!inSimulationBlock) {
       const feeMatch = line.match(lineRegexFee);
       if (!feeMatch) continue;
       rawDate = 'ENCARGO';
       rawDesc = feeMatch[1].replace(/[(:]+$/, '').trim();
       rawAmount = feeMatch[2].trim();
       isFeeLine = true;
+    } else {
+      continue;
     }
 
     // Ignora valores negativos (pagamentos/estornos) ou zerados
@@ -239,6 +273,7 @@ export async function parseInvoicePdf(file) {
     });
   }
 
+  parsedItems.expectedTotal = detectedInvoiceTotal;
   return parsedItems;
 }
 

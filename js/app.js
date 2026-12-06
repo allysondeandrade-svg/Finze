@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=33';
+import { APP_CONFIG } from './config.js?v=34';
 import {
   state,
   shiftMonth,
@@ -24,7 +24,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=33';
+} from './store.js?v=34';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -34,8 +34,8 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=33';
-import { parseInvoiceFile } from './pdfParser.js?v=33';
+} from './ui.js?v=34';
+import { parseInvoiceFile } from './pdfParser.js?v=34';
 
 let toastTimeout = null;
 let editingTxId = null;
@@ -620,6 +620,7 @@ function bindEvents() {
 
   // Modal de cadastro em massa de fatura (planilha com cores e ícones)
   let currentBulkCardId = null;
+  let currentBulkExpectedTotal = null;
 
   const updateBulkSummary = () => {
     const rows = document.querySelectorAll('#bulkCardRowsContainer .bulk-row');
@@ -635,10 +636,22 @@ function bindEvents() {
     });
     const summaryEl = document.getElementById('bulkCardSummaryText');
     if (summaryEl) {
-      summaryEl.textContent = `${count} ${count === 1 ? 'item' : 'itens'} • ${total.toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL',
-      })}`;
+      const totalFormatted = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      let text = `${count} ${count === 1 ? 'item' : 'itens'} • ${totalFormatted}`;
+      if (currentBulkExpectedTotal !== null) {
+        const diff = Math.abs(total - currentBulkExpectedTotal);
+        if (diff < 0.02) {
+          text += ' ✓ Bate com a fatura';
+          summaryEl.className = 'text-[11px] font-bold text-emerald-600 dark:text-emerald-400';
+        } else {
+          const expFmt = currentBulkExpectedTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          text += ` (Fatura: ${expFmt})`;
+          summaryEl.className = 'text-[11px] font-bold text-amber-600 dark:text-amber-400';
+        }
+      } else {
+        summaryEl.className = 'text-[11px] font-semibold text-slate-600 dark:text-slate-300';
+      }
+      summaryEl.textContent = text;
     }
   };
 
@@ -769,6 +782,8 @@ function bindEvents() {
     const card = state.cards.find((c) => String(c.id) === String(cardId));
     if (!card) return;
     currentBulkCardId = card.id;
+    currentBulkExpectedTotal =
+      prefilledItems && typeof prefilledItems.expectedTotal === 'number' ? prefilledItems.expectedTotal : null;
     document.getElementById('bulkCardModalTitle').textContent = prefilledItems
       ? `Fatura PDF — ${card.name}`
       : `Cadastro em massa — ${card.name}`;

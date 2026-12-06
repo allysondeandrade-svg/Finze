@@ -39,7 +39,7 @@ const SUBSCRIPTION_KEYWORDS = [
 ];
 
 const IGNORED_LINE_PATTERNS = [
-  /PAGAMENTO\s*(DE\s*FATURA|RECEBIDO|MINIMO|M[IÍ]NIMO|TOTAL|PARCIAL)/i,
+  /PAGAMENTO\s*(DE\s*FATURA|RECEBIDO|MINIMO|M[IÍ]NIMO|TOTAL|PARCIAL|ON\s*LINE|VIA\s*CONTA|EFETUADO)/i,
   /SUBTOTAL/i,
   /TOTAL\s*(GERAL|DA\s*FATURA|PROXIMAS|PR[OÓ]XIMAS|PARCELADO|A\s*PAGAR)/i,
   /FATURA\s*ANTERIOR/i,
@@ -56,6 +56,7 @@ const IGNORED_LINE_PATTERNS = [
 function normalizeDescription(rawDesc) {
   const cleaned = String(rawDesc || '')
     .replace(/\\\//g, '/')
+    .replace(/\s+-\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (/o\s*por\s*do\s*sol/i.test(cleaned)) {
@@ -177,10 +178,11 @@ export async function parseInvoicePdf(file) {
     candidateLines.push(...fullLines, ...leftColLines);
   }
 
-  // Padrão 1: DD/MM (ou DD/MM/AAAA) + descrição + valor BRL (ex: 20/01 MAGALU FL 1522PARC10/10 360,00)
-  // Padrão 2: DD MMM (ou DD MMM, AAAA — Nubank/Inter/InfinitePay, ex: 12 Nov, 2026 MP *IZABELAMARIAC • Parcela 1\/2 3.390,00)
+  // Padrão 1: DD/MM (ou DD/MM/AAAA) + descrição + valor BRL (PicPay, Itaú, C6, etc.)
+  // Padrão 2: DD MMM (ou DD MMM, AAAA — Nubank, InfinitePay)
+  // Padrão 3: DD de mmm. AAAA (Inter, ex: 20 de ago. 2026 JIM.COM* AILSON ROSA (Parcela 03 de 03) - R$ 463,33)
   const lineRegexNumericDate = /^(\d{1,2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
-  const lineRegexTextDate = /^(\d{1,2}\s+[A-ZÇ]{3}(?:,?\s+\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i;
+  const lineRegexTextDate = /^(\d{1,2}\s+(?:de\s+)?[A-ZÇ]{3}\.?(?:,?\s+\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i;
 
   const parsedItems = [];
   const seenKeys = new Set();

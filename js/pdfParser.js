@@ -287,11 +287,18 @@ export async function parseInvoiceCsv(file) {
   const firstRowLower = rows[0].map((c) => c.toLowerCase());
 
   let descIdx = firstRowLower.findIndex((h) =>
-    /(descri|estabelec|title|lan[çc]amento|hist[oó]rico|nome|merchant)/i.test(h)
+    /(descri|estabelec|title|lan[çc]amento|hist[oó]rico|merchant)/i.test(h)
   );
-  let amountIdx = firstRowLower.findIndex((h) =>
-    /(valor\s*\(em\s*r\$\)|valor|amount|pre[çc]o|total)/i.test(h)
-  );
+  if (descIdx === -1) {
+    descIdx = firstRowLower.findIndex((h) => /nome/i.test(h) && !/cart[aã]o/i.test(h));
+  }
+
+  let amountIdx = firstRowLower.findIndex((h) => /valor\s*\(?em\s*r\$\)?|valor\s*r\$/i.test(h));
+  if (amountIdx === -1) {
+    amountIdx = firstRowLower.findIndex(
+      (h) => /(valor|amount|pre[çc]o|total)/i.test(h) && !/(us\$|d[oó]lar|cota[çc][aã]o)/i.test(h)
+    );
+  }
   const parcelIdx = firstRowLower.findIndex((h) => /parcela/i.test(h));
 
   const hasHeader = descIdx !== -1 || amountIdx !== -1;
@@ -311,13 +318,14 @@ export async function parseInvoiceCsv(file) {
     const rawAmountStr = String(cols[amountIdx] || '').trim();
     if (!rawDesc || !rawAmountStr) continue;
 
-    if (IGNORED_LINE_PATTERNS.some((rx) => rx.test(rawDesc))) continue;
-
     const amount = parseFlexibleAmount(rawAmountStr);
     if (isNaN(amount) || amount <= 0) continue;
 
     const parcelCell = parcelIdx !== -1 ? String(cols[parcelIdx] || '').trim() : '';
     const billing = detectBillingType(parcelCell ? `${rawDesc} ${parcelCell}` : rawDesc);
+    if (!billing.billingType && /^([uú]nica|1\/1)$/i.test(parcelCell)) {
+      billing.billingType = 'pontual';
+    }
     const description = normalizeDescription(rawDesc);
 
     parsedItems.push({

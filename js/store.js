@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=27';
+import { MONTH_NAMES } from './config.js?v=28';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,7 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=27';
+} from './api.js?v=28';
 
 function makeUniqueId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;

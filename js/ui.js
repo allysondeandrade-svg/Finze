@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=29';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=30';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=29';
+} from './store.js?v=30';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -119,7 +119,7 @@ export function renderSummaryAndBudget() {
 
   document.getElementById('monthBalanceDisplay').textContent = formatBRL(allysonMonthBalance);
   document.getElementById('totalIncomeDisplay').textContent = formatBRL(currentFixedExpenses);
-  document.getElementById('totalExpenseDisplay').textContent = formatBRL(currentCardsTotal);
+  document.getElementById('totalExpenseDisplay').textContent = formatBRL(allysonCardsTotal);
 
   const arrowIcon = pctDiff < 0 ? 'arrow-down' : 'arrow-up';
   document.getElementById('savingsRateBadge').innerHTML = `

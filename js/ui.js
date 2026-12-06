@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=28';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=29';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=28';
+} from './store.js?v=29';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -536,17 +536,21 @@ export function renderCardsTab() {
           <div data-action="toggle-card" data-id="${safeId}" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[#102329] transition">
             <div class="flex items-center gap-3 min-w-0">
               ${
-                card.brandRingGradient
-                  ? `<div class="w-11 h-11 rounded-2xl p-[3px] shrink-0 shadow-sm" style="background: ${escapeHtml(card.brandRingGradient)};">
-                       <div class="w-full h-full rounded-[13px] flex items-center justify-center font-display font-extrabold text-sm"
-                            style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)};">
-                         ${dayLabel}
-                       </div>
-                     </div>`
-                  : `<div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm"
-                          style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)}; border: 1px solid ${escapeHtml(card.brandBorder)};">
+                isPaid
+                  ? `<div class="w-11 h-11 rounded-2xl bg-slate-200 dark:bg-[#1a2c32] text-slate-500 dark:text-slate-400 border border-slate-300/70 dark:border-[#243c44] flex items-center justify-center font-display font-extrabold text-sm shrink-0">
                        ${dayLabel}
                      </div>`
+                  : card.brandRingGradient
+                    ? `<div class="w-11 h-11 rounded-2xl p-[3px] shrink-0 shadow-sm" style="background: ${escapeHtml(card.brandRingGradient)};">
+                         <div class="w-full h-full rounded-[13px] flex items-center justify-center font-display font-extrabold text-sm"
+                              style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)};">
+                           ${dayLabel}
+                         </div>
+                       </div>`
+                    : `<div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm"
+                            style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)}; border: 1px solid ${escapeHtml(card.brandBorder)};">
+                         ${dayLabel}
+                       </div>`
               }
               <div class="min-w-0">
                 <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white truncate">${escapeHtml(card.name)}</h4>
@@ -650,7 +654,11 @@ export function renderFixedExpensesTab() {
         } border shadow-sm overflow-hidden transition">
           <div class="p-3.5 flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-3 min-w-0 flex-1">
-              <div class="w-10 h-10 rounded-2xl bg-finze-600 dark:bg-finze-500 text-white flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm">
+              <div class="w-10 h-10 rounded-2xl ${
+                isPaid
+                  ? 'bg-slate-200 dark:bg-[#1a2c32] text-slate-500 dark:text-slate-400 border border-slate-300/70 dark:border-[#243c44]'
+                  : 'bg-finze-600 dark:bg-finze-500 text-white shadow-sm'
+              } flex items-center justify-center font-display font-extrabold text-sm shrink-0">
                 ${dayLabel}
               </div>
               <div class="min-w-0 flex-1">

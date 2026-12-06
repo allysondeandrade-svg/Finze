@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=37';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_NAMES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=38';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=37';
+} from './store.js?v=38';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -699,6 +699,175 @@ export function renderFixedExpensesTab() {
     .join('');
 }
 
+export function renderResumoCartoesTab() {
+  const container = document.getElementById('resumoCartoesContainer');
+  if (!container) return;
+
+  container.innerHTML = CARD_OWNERS.map((owner) => {
+    const groupedMap = new Map();
+    let ownerTotal = 0;
+
+    state.cards.forEach((card) => {
+      const items = getCardItemsForCurrentMonth(card.id);
+      items.forEach((item) => {
+        const itemOwner = item.owner || 'Allyson';
+        if (itemOwner !== owner.id) return;
+
+        const amount = Number(item.amount || 0);
+        ownerTotal += amount;
+
+        const cleanName = String(item.description || '').trim();
+        const key = `${card.id}||${cleanName.toLowerCase()}`;
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            cardName: card.name,
+            description: cleanName,
+            amount: 0,
+            count: 0,
+          });
+        }
+        const entry = groupedMap.get(key);
+        entry.amount += amount;
+        entry.count += 1;
+      });
+    });
+
+    const rows = Array.from(groupedMap.values()).sort((a, b) => b.amount - a.amount);
+
+    const rowsHtml = rows.length
+      ? `<div class="divide-y divide-slate-100 dark:divide-[#152a31]">
+          ${rows
+            .map(
+              (r) => `
+            <div class="flex items-center justify-between gap-2 py-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug break-words">
+                  ${escapeHtml(r.description)}${r.count > 1 ? ` <span class="text-[10px] font-bold text-finze-500 dark:text-finze-300">(${r.count}x)</span>` : ''}
+                </p>
+                <span class="text-[10px] font-medium text-slate-400">${escapeHtml(r.cardName)}</span>
+              </div>
+              <span class="text-xs font-display font-bold text-slate-900 dark:text-white sensitive-val shrink-0">
+                ${formatBRL(r.amount)}
+              </span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>`
+      : `<p class="text-[11px] text-slate-400 py-1">Nenhum gasto neste mês.</p>`;
+
+    return `
+      <div class="rounded-3xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#183138]">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${owner.hex}"></span>
+            <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">${escapeHtml(owner.label)}</h3>
+          </div>
+          <span class="text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">${formatBRL(ownerTotal)}</span>
+        </div>
+        ${rowsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+export function renderFuturePaymentsTab() {
+  const container = document.getElementById('futurePaymentsContainer');
+  const totalEl = document.getElementById('futurePaymentsTotalDisplay');
+  if (!container) return;
+
+  const cardById = Object.fromEntries(state.cards.map((c) => [c.id, c]));
+  const ownerColorMap = Object.fromEntries(CARD_OWNERS.map((o) => [o.id, o.hex]));
+
+  const currentYear = state.currentYear;
+  const currentMonth = state.currentMonth;
+  const currentAbs = currentYear * 12 + (currentMonth - 1);
+
+  const byMonth = new Map();
+  let grandTotal = 0;
+
+  state.cardItems.forEach((item) => {
+    if ((item.billingType || 'pontual') !== 'parcelado') return;
+    const startMonthId = item.startMonthId || item.monthId;
+    if (!startMonthId || !startMonthId.includes('-')) return;
+
+    const [sy, sm] = startMonthId.split('-').map(Number);
+    const startAbs = sy * 12 + (sm - 1);
+    const startInst = Math.max(1, Number(item.startInstallment || 1));
+    const totalInst = Math.max(startInst, Number(item.totalInstallments || 2));
+    const remainingCount = totalInst - startInst;
+
+    for (let offset = 0; offset <= remainingCount; offset++) {
+      const targetAbs = startAbs + offset;
+      if (targetAbs <= currentAbs) continue; // Apenas parcelas futuras (após o mês atual)
+
+      const ty = Math.floor(targetAbs / 12);
+      const tm = (targetAbs % 12) + 1;
+      const monthKey = `${ty}-${String(tm).padStart(2, '0')}`;
+      const monthLabel = `${MONTH_NAMES[tm - 1]} ${ty}`;
+
+      if (!byMonth.has(monthKey)) {
+        byMonth.set(monthKey, { monthKey, monthLabel, total: 0, items: [] });
+      }
+      const bucket = byMonth.get(monthKey);
+      const amt = Number(item.amount || 0);
+      bucket.total += amt;
+      grandTotal += amt;
+      bucket.items.push({
+        description: item.description,
+        cardName: cardById[item.cardId]?.name || 'Cartão',
+        owner: item.owner || 'Allyson',
+        installment: `${startInst + offset}/${totalInst}`,
+        amount: amt,
+      });
+    }
+  });
+
+  if (totalEl) totalEl.textContent = formatBRL(grandTotal);
+
+  const months = Array.from(byMonth.values()).sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+  if (!months.length) {
+    container.innerHTML = `
+      <div class="rounded-3xl bg-white dark:bg-[#0d1c21] p-6 text-center border border-dashed border-slate-200 dark:border-[#183138]">
+        <p class="text-xs text-slate-400">Nenhuma parcela futura pendente após este mês.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = months
+    .map(
+      (m) => `
+      <div class="rounded-3xl bg-white dark:bg-[#0d1c21] border border-slate-200/75 dark:border-[#183138] p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#183138]">
+          <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">${escapeHtml(m.monthLabel)}</h3>
+          <span class="text-sm font-display font-extrabold text-finze-600 dark:text-finze-300 sensitive-val">${formatBRL(m.total)}</span>
+        </div>
+        <div class="divide-y divide-slate-100 dark:divide-[#152a31]">
+          ${m.items
+            .map((it) => {
+              const dotColor = ownerColorMap[it.owner] || ownerColorMap.Allyson;
+              return `
+              <div class="flex items-center justify-between gap-2 py-2">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" title="${escapeHtml(it.owner)}" style="background-color: ${dotColor}"></span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug break-words">${escapeHtml(it.description)}</p>
+                    <span class="text-[10px] text-slate-400">${escapeHtml(it.cardName)} • Parcela ${escapeHtml(it.installment)}</span>
+                  </div>
+                </div>
+                <span class="text-xs font-display font-bold text-slate-900 dark:text-white sensitive-val shrink-0">${formatBRL(it.amount)}</span>
+              </div>
+            `;
+            })
+            .join('')}
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
 export function renderAll() {
   renderHeader();
   renderSummaryAndBudget();
@@ -708,6 +877,8 @@ export function renderAll() {
   renderBudgetsTab();
   renderFixedExpensesTab();
   renderCardsTab();
+  renderResumoCartoesTab();
+  renderFuturePaymentsTab();
   applyPrivacyMode();
   if (window.lucide) {
     window.lucide.createIcons();

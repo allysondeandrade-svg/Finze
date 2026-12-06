@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=37';
+import { APP_CONFIG } from './config.js?v=38';
 import {
   state,
   shiftMonth,
@@ -24,7 +24,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=37';
+} from './store.js?v=38';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -34,8 +34,8 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=37';
-import { parseInvoiceFile } from './pdfParser.js?v=37';
+} from './ui.js?v=38';
+import { parseInvoiceFile } from './pdfParser.js?v=38';
 
 let toastTimeout = null;
 let editingTxId = null;
@@ -115,7 +115,7 @@ function toggleTheme() {
 // ==================== NAVEGAÇÃO DE ABAS ====================
 function switchTab(tabName) {
   state.activeTab = tabName;
-  ['inicio', 'lancamentos', 'orcamentos', 'despesas', 'cartoes'].forEach((t) => {
+  ['inicio', 'lancamentos', 'orcamentos', 'despesas', 'cartoes', 'resumo-cartoes', 'pagamentos-futuros'].forEach((t) => {
     const el = document.getElementById(`tab-${t}`);
     if (el) el.classList.toggle('hidden', t !== tabName);
   });

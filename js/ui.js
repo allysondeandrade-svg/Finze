@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=32';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=33';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=32';
+} from './store.js?v=33';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -512,8 +512,11 @@ export function renderCardsTab() {
                 <span class="col-span-2 text-center">
                   <span class="inline-block px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-[#132930] text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(item.displayInstallment || item.installment || 'À vista')}</span>
                 </span>
-                <div class="col-span-4 flex items-center justify-end gap-1.5">
+                <div class="col-span-4 flex items-center justify-end gap-1">
                   <span class="text-xs font-display font-bold text-slate-900 dark:text-white sensitive-val">${formatBRL(item.amount)}</span>
+                  <button type="button" data-action="edit-card-item" data-id="${escapeHtml(item.id)}" title="Editar item" class="w-6 h-6 rounded-lg text-slate-400 hover:text-finze-500 hover:bg-finze-500/10 flex items-center justify-center transition shrink-0">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
                   <button type="button" data-action="delete-card-item" data-id="${escapeHtml(item.id)}" title="Excluir item" class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition shrink-0">
                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                   </button>

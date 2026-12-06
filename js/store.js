@@ -2,7 +2,7 @@
 // Finze — Estado Global e Regras de Negócio
 // ============================================================================
 
-import { MONTH_NAMES } from './config.js?v=32';
+import { MONTH_NAMES } from './config.js?v=33';
 import {
   loadLocalData,
   saveLocalData,
@@ -11,7 +11,7 @@ import {
   fetchFromSheets,
   postToSheets,
   resetLocalData,
-} from './api.js?v=32';
+} from './api.js?v=33';
 
 function makeUniqueId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -337,6 +337,35 @@ export function addCardItem(
           : 'À vista',
   };
   state.cardItems.unshift(item);
+  persistLocal();
+  syncMutation('addCardItem', item, onSyncChange);
+  return item;
+}
+
+export function updateCardItem(
+  itemId,
+  { description, amount, owner, billingType = 'pontual', startInstallment = 1, totalInstallments = 1 },
+  onSyncChange
+) {
+  const item = state.cardItems.find((i) => String(i.id) === String(itemId));
+  if (!item) return null;
+
+  const safeStart = Math.max(1, parseInt(startInstallment, 10) || 1);
+  const safeTotal = Math.max(safeStart, parseInt(totalInstallments, 10) || safeStart);
+
+  item.description = description.trim();
+  item.amount = Number(amount);
+  item.owner = owner || 'Allyson';
+  item.billingType = billingType;
+  item.startInstallment = billingType === 'parcelado' ? safeStart : 1;
+  item.totalInstallments = billingType === 'parcelado' ? safeTotal : 1;
+  item.installment =
+    billingType === 'parcelado'
+      ? `${safeStart}/${safeTotal}`
+      : billingType === 'assinatura'
+        ? 'Assinatura'
+        : 'À vista';
+
   persistLocal();
   syncMutation('addCardItem', item, onSyncChange);
   return item;

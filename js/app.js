@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=32';
+import { APP_CONFIG } from './config.js?v=33';
 import {
   state,
   shiftMonth,
@@ -13,6 +13,7 @@ import {
   updateCategoryLimit,
   toggleCardExpanded,
   addCardItem,
+  updateCardItem,
   removeCardItem,
   addFixedExpense,
   removeFixedExpense,
@@ -23,7 +24,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=32';
+} from './store.js?v=33';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -33,13 +34,14 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=32';
-import { parseInvoiceFile } from './pdfParser.js?v=32';
+} from './ui.js?v=33';
+import { parseInvoiceFile } from './pdfParser.js?v=33';
 
 let toastTimeout = null;
 let editingTxId = null;
 let currentEditAction = null;
 let activeCardIdForModal = null;
+let editingCardItemId = null;
 let selectedCardOwner = 'Allyson';
 let selectedCardBillingType = 'pontual';
 
@@ -294,19 +296,35 @@ function setSelectedCardBillingType(billingType) {
   }
 }
 
-function openAddCardItemModal(cardId) {
+function openAddCardItemModal(cardId, itemToEdit = null) {
   const card = state.cards.find((c) => c.id === cardId);
   if (!card) return;
   activeCardIdForModal = cardId;
-  document.getElementById('cardItemModalTitle').textContent = `Fatura ${card.name}`;
+  editingCardItemId = itemToEdit ? itemToEdit.id : null;
+
+  document.getElementById('cardItemModalTitle').textContent = itemToEdit
+    ? `Editar item — ${card.name}`
+    : `Fatura ${card.name}`;
   document.getElementById('cardItemModalSubtitle').textContent = `Vencimento dia ${String(card.dueDay).padStart(2, '0')}`;
   document.getElementById('addCardItemForm').reset();
+
   const currInst = document.getElementById('cardItemCurrentInst');
   const totalInst = document.getElementById('cardItemTotalInst');
-  if (currInst) currInst.value = '1';
-  if (totalInst) totalInst.value = '2';
-  setSelectedCardOwner('Allyson');
-  setSelectedCardBillingType('pontual');
+
+  if (itemToEdit) {
+    document.getElementById('cardItemDesc').value = itemToEdit.description || '';
+    document.getElementById('cardItemAmount').value = formatBRLNumber(itemToEdit.amount || 0);
+    if (currInst) currInst.value = String(itemToEdit.startInstallment || 1);
+    if (totalInst) totalInst.value = String(itemToEdit.totalInstallments || 2);
+    setSelectedCardOwner(itemToEdit.owner || 'Allyson');
+    setSelectedCardBillingType(itemToEdit.billingType || 'pontual');
+  } else {
+    if (currInst) currInst.value = '1';
+    if (totalInst) totalInst.value = '2';
+    setSelectedCardOwner('Allyson');
+    setSelectedCardBillingType('pontual');
+  }
+
   document.getElementById('addCardItemModal').classList.remove('hidden');
   document.getElementById('cardItemDesc').focus();
   if (window.lucide) window.lucide.createIcons();
@@ -315,6 +333,7 @@ function openAddCardItemModal(cardId) {
 function closeAddCardItemModal() {
   document.getElementById('addCardItemModal').classList.add('hidden');
   activeCardIdForModal = null;
+  editingCardItemId = null;
 }
 
 // ==================== MODAL EDIÇÃO MANUAL (ORÇAMENTO) ====================
@@ -516,23 +535,24 @@ function bindEvents() {
     const totalInstallments = parseInt(document.getElementById('cardItemTotalInst').value, 10) || 2;
     if (!description || isNaN(amount) || amount <= 0) return;
 
-    addCardItem(
-      {
-        cardId: activeCardIdForModal,
-        description,
-        amount,
-        owner: selectedCardOwner,
-        billingType: selectedCardBillingType,
-        startInstallment,
-        totalInstallments,
-      },
-      renderSyncBadge
-    );
+    const itemPayload = {
+      cardId: activeCardIdForModal,
+      description,
+      amount,
+      owner: selectedCardOwner,
+      billingType: selectedCardBillingType,
+      startInstallment,
+      totalInstallments,
+    };
+    const wasEditing = Boolean(editingCardItemId);
+    if (wasEditing) {
+      updateCardItem(editingCardItemId, itemPayload, renderSyncBadge);
+    } else {
+      addCardItem(itemPayload, renderSyncBadge);
+    }
     closeAddCardItemModal();
-    renderCardsTab();
-    applyPrivacyMode();
-    if (window.lucide) window.lucide.createIcons();
-    showToast('Item adicionado na fatura!');
+    renderAll();
+    showToast(wasEditing ? 'Item da fatura atualizado!' : 'Item adicionado na fatura!');
   });
 
   // Seletores de categoria, forma de pagamento e status no modal Novo Lançamento
@@ -966,6 +986,9 @@ function bindEvents() {
     } else if (action === 'open-pdf-card-items') {
       pendingPdfCardId = target.dataset.id;
       document.getElementById('cardPdfFileInput')?.click();
+    } else if (action === 'edit-card-item') {
+      const item = state.cardItems.find((i) => String(i.id) === String(target.dataset.id));
+      if (item) openAddCardItemModal(item.cardId, item);
     } else if (action === 'delete-card-item') {
       removeCardItem(target.dataset.id, renderSyncBadge);
       renderCardsTab();

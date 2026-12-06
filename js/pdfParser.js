@@ -47,7 +47,8 @@ const IGNORED_LINE_PATTERNS = [
   /LIMITE\s*(TOTAL|UTILIZADO|DISPON[IÍ]VEL)/i,
   /CR[EÉ]DITOS\s*E\s*ESTORNOS/i,
   /DESPESAS\s*DO\s*M[EÊ]S/i,
-  /ENCARGOS/i,
+  /ENCARGOS\s*(COBRADOS|PR[OÓ]XIMOS?|EM\s*CASO|DO\s*ROTATIVO|FINANCEIROS)/i,
+  /TOTAL\s*A\s*PAGAR\s*EM\s*ENCARGOS/i,
   /VALOR\s*(TOTAL|QUE\s*ENTRAR[AÁ])/i,
   /VENCIMENTO/i,
   /FECHAMENTO/i,
@@ -181,8 +182,10 @@ export async function parseInvoicePdf(file) {
   // Padrão 1: DD/MM (ou DD/MM/AAAA) + descrição + valor BRL (PicPay, Itaú, C6, etc.)
   // Padrão 2: DD MMM (ou DD MMM, AAAA — Nubank, InfinitePay)
   // Padrão 3: DD de mmm. AAAA (Inter, ex: 20 de ago. 2026 JIM.COM* AILSON ROSA (Parcela 03 de 03) - R$ 463,33)
+  // Padrão 4: Encargos/Multa/Juros/IOF sem data (ex: Itaú "Multa por atraso 2,00 % 12,50", "IOF de financiamento ... 3,20")
   const lineRegexNumericDate = /^(\d{1,2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
   const lineRegexTextDate = /^(\d{1,2}\s+(?:de\s+)?[A-ZÇ]{3}\.?(?:,?\s+\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i;
+  const lineRegexFee = /^((?:Multa|Juros(?:\s+de\s+mora|\s+mora|\s+do\s+rotativo)?|Encargos(?:\s+Financiamento|\s+de\s+Financiamento)?|IOF(?:\s+de\s+financiamento|\s+Rotativo|\s+Adicional|\s+Di[aá]rio)?)\b[^0-9]*?)(?:\s+[\d.,]+\s*%.*)?\s+(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})$/i;
 
   const parsedItems = [];
   const seenKeys = new Set();
@@ -190,12 +193,24 @@ export async function parseInvoicePdf(file) {
   for (const line of candidateLines) {
     if (IGNORED_LINE_PATTERNS.some((rx) => rx.test(line))) continue;
 
-    const match = line.match(lineRegexNumericDate) || line.match(lineRegexTextDate);
-    if (!match) continue;
+    let rawDate = '';
+    let rawDesc = '';
+    let rawAmount = '';
+    let isFeeLine = false;
 
-    const rawDate = match[1].trim();
-    const rawDesc = match[2].trim();
-    const rawAmount = match[3].trim();
+    const match = line.match(lineRegexNumericDate) || line.match(lineRegexTextDate);
+    if (match) {
+      rawDate = match[1].trim();
+      rawDesc = match[2].trim();
+      rawAmount = match[3].trim();
+    } else {
+      const feeMatch = line.match(lineRegexFee);
+      if (!feeMatch) continue;
+      rawDate = 'ENCARGO';
+      rawDesc = feeMatch[1].replace(/[(:]+$/, '').trim();
+      rawAmount = feeMatch[2].trim();
+      isFeeLine = true;
+    }
 
     // Ignora valores negativos (pagamentos/estornos) ou zerados
     if (rawAmount.startsWith('-')) continue;
@@ -210,7 +225,9 @@ export async function parseInvoicePdf(file) {
     seenKeys.add(dedupKey);
 
     const description = normalizeDescription(rawDesc);
-    const billing = detectBillingType(rawDesc);
+    const billing = isFeeLine
+      ? { billingType: 'pontual', startInstallment: 1, totalInstallments: 1 }
+      : detectBillingType(rawDesc);
 
     parsedItems.push({
       description,

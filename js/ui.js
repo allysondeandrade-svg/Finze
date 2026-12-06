@@ -2,7 +2,7 @@
 // Finze — Renderização da Interface (UI)
 // ============================================================================
 
-import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=36';
+import { CATEGORY_META, EXPENSE_CATEGORIES, MONTH_SHORT, CARD_OWNERS } from './config.js?v=37';
 import {
   state,
   getCurrentMonthId,
@@ -19,7 +19,7 @@ import {
   getFixedExpensesTotalForCurrentMonth,
   isCardPaidInCurrentMonth,
   isFixedExpensePaidInCurrentMonth,
-} from './store.js?v=36';
+} from './store.js?v=37';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -536,39 +536,41 @@ export function renderCardsTab() {
             ? 'bg-slate-100/90 dark:bg-[#0a1418] border-slate-200/80 dark:border-[#14252b] opacity-75'
             : 'bg-white dark:bg-[#0d1c21] border-slate-200/75 dark:border-[#183138]'
         } border shadow-sm overflow-hidden transition">
-          <div data-action="toggle-card" data-id="${safeId}" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[#102329] transition">
-            <div class="flex items-center gap-3 min-w-0">
+          <div data-action="toggle-card" data-id="${safeId}" class="p-3.5 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[#102329] transition">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
               ${
                 isPaid
-                  ? `<div class="w-11 h-11 rounded-2xl bg-slate-200 dark:bg-[#1a2c32] text-slate-500 dark:text-slate-400 border border-slate-300/70 dark:border-[#243c44] flex items-center justify-center font-display font-extrabold text-sm shrink-0">
+                  ? `<div class="w-10 h-10 rounded-2xl bg-slate-200 dark:bg-[#1a2c32] text-slate-500 dark:text-slate-400 border border-slate-300/70 dark:border-[#243c44] flex items-center justify-center font-display font-extrabold text-sm shrink-0">
                        ${dayLabel}
                      </div>`
                   : card.brandRingGradient
-                    ? `<div class="w-11 h-11 rounded-2xl p-[3px] shrink-0 shadow-sm" style="background: ${escapeHtml(card.brandRingGradient)};">
+                    ? `<div class="w-10 h-10 rounded-2xl p-[3px] shrink-0 shadow-sm" style="background: ${escapeHtml(card.brandRingGradient)};">
                          <div class="w-full h-full rounded-[13px] flex items-center justify-center font-display font-extrabold text-sm"
                               style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)};">
                            ${dayLabel}
                          </div>
                        </div>`
-                    : `<div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm"
+                    : `<div class="w-10 h-10 rounded-2xl flex items-center justify-center font-display font-extrabold text-sm shrink-0 shadow-sm"
                             style="background-color: ${escapeHtml(card.brandBg)}; color: ${escapeHtml(card.brandText)}; border: 1px solid ${escapeHtml(card.brandBorder)};">
                          ${dayLabel}
                        </div>`
               }
-              <div class="min-w-0">
-                <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white truncate">${escapeHtml(card.name)}</h4>
-                ${
-                  items.length > 0
-                    ? `<p class="text-[10px] text-slate-400">${items.length} ${items.length === 1 ? 'lançamento' : 'lançamentos'}</p>`
-                    : ''
-                }
+              <div class="min-w-0 flex-1">
+                <h4 class="text-sm font-display font-bold text-slate-900 dark:text-white leading-snug break-words">${escapeHtml(card.name)}</h4>
+                <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                  <span class="text-xs font-display font-extrabold text-finze-600 dark:text-finze-300 sensitive-val">
+                    ${formatBRL(cardTotal)}
+                  </span>
+                  ${
+                    items.length > 0
+                      ? `<span class="text-[10px] text-slate-400">• ${items.length} ${items.length === 1 ? 'item' : 'itens'}</span>`
+                      : ''
+                  }
+                </div>
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs sm:text-sm font-display font-extrabold text-slate-900 dark:text-white sensitive-val">
-                ${formatBRL(cardTotal)}
-              </span>
               <button type="button" data-action="toggle-card-paid" data-id="${safeId}" title="${isCardPaidInCurrentMonth(card.id) ? 'Pago neste mês' : 'Marcar como pago neste mês'}"
                 class="px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition ${
                   isCardPaidInCurrentMonth(card.id)

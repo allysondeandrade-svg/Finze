@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=35';
+import { APP_CONFIG } from './config.js?v=36';
 import {
   state,
   shiftMonth,
@@ -24,7 +24,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=35';
+} from './store.js?v=36';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -34,8 +34,8 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=35';
-import { parseInvoiceFile } from './pdfParser.js?v=35';
+} from './ui.js?v=36';
+import { parseInvoiceFile } from './pdfParser.js?v=36';
 
 let toastTimeout = null;
 let editingTxId = null;
@@ -315,6 +315,9 @@ function openAddCardItemModal(cardId, itemToEdit = null) {
   document.getElementById('cardItemModalSubtitle').textContent = `Vencimento dia ${String(card.dueDay).padStart(2, '0')}`;
   document.getElementById('addCardItemForm').reset();
 
+  const saveBtn = document.getElementById('saveCardItemBtn');
+  if (saveBtn) saveBtn.textContent = itemToEdit ? 'Salvar' : 'Adicionar';
+
   const currInst = document.getElementById('cardItemCurrentInst');
   const totalInst = document.getElementById('cardItemTotalInst');
 
@@ -322,7 +325,7 @@ function openAddCardItemModal(cardId, itemToEdit = null) {
     document.getElementById('cardItemDesc').value = itemToEdit.description || '';
     document.getElementById('cardItemAmount').value = formatBRLNumber(itemToEdit.amount || 0);
     if (currInst) currInst.value = String(itemToEdit.startInstallment || 1);
-    if (totalInst) totalInst.value = String(itemToEdit.totalInstallments || 2);
+    if (totalInst) totalInst.value = String(Math.max(2, itemToEdit.totalInstallments || 2));
     setSelectedCardOwner(itemToEdit.owner || 'Allyson');
     setSelectedCardBillingType(itemToEdit.billingType || 'pontual');
   } else {

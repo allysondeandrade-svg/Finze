@@ -579,13 +579,13 @@
             </div>
             <div>
               <label for="cardItemTotalInst" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Total de Parcelas</label>
-              <input id="cardItemTotalInst" type="number" min="2" max="99" value="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
+              <input id="cardItemTotalInst" type="number" min="1" max="99" value="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#081316] border border-slate-200 dark:border-[#1c3840] text-xs font-display font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-finze-400" />
             </div>
           </div>
 
           <div class="flex gap-2 pt-1">
             <button id="cancelCardItemModalBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#132930] text-xs font-semibold text-slate-700 dark:text-slate-300">Cancelar</button>
-            <button type="submit" class="flex-1 py-2.5 rounded-2xl finze-hero-gradient text-white text-xs font-bold transition">Adicionar</button>
+            <button id="saveCardItemBtn" type="submit" class="flex-1 py-2.5 rounded-2xl finze-hero-gradient text-white text-xs font-bold transition">Adicionar</button>
           </div>
         </form>
       </div>
@@ -798,6 +798,6 @@
   </div>
 
   <input id="cardPdfFileInput" type="file" accept=".pdf,.csv,application/pdf,text/csv" class="hidden" />
-  <script type="module" src="./js/app.js?v=35"></script>
+  <script type="module" src="./js/app.js?v=36"></script>
 </body>
 </html>

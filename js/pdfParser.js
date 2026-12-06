@@ -54,7 +54,10 @@ const IGNORED_LINE_PATTERNS = [
 ];
 
 function normalizeDescription(rawDesc) {
-  const cleaned = String(rawDesc || '').replace(/\s+/g, ' ').trim();
+  const cleaned = String(rawDesc || '')
+    .replace(/\\\//g, '/')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (/o\s*por\s*do\s*sol/i.test(cleaned)) {
     return 'Padaria';
   }
@@ -74,11 +77,12 @@ function parseBRLAmount(str) {
 function detectBillingType(description) {
   const upper = description.toUpperCase();
 
-  // 1. Parcelado: PARC10/10, PARC 02/12, PARCELA 2/6, 03/10, 2 DE 10
+  // 1. Parcelado: PARC10/10, PARC 02/12, PARCELA 1\/2, PARCELA 2/6, 03/10, 2 DE 10
+  const normalizedForParc = description.replace(/\\\//g, '/');
   const parcMatch =
-    description.match(/(?:PARC(?:ELA)?\.?\s*)(\d{1,2})\s*\/\s*(\d{1,2})/i) ||
-    description.match(/\b(\d{1,2})\s*\/\s*(\d{1,2})\b/) ||
-    description.match(/\b(\d{1,2})\s+de\s+(\d{1,2})\b/i);
+    normalizedForParc.match(/(?:PARC(?:ELA)?\.?\s*)(\d{1,2})\s*\/\s*(\d{1,2})/i) ||
+    normalizedForParc.match(/\b(\d{1,2})\s*\/\s*(\d{1,2})\b/) ||
+    normalizedForParc.match(/\b(\d{1,2})\s+de\s+(\d{1,2})\b/i);
 
   if (parcMatch) {
     const startInst = parseInt(parcMatch[1], 10);
@@ -174,9 +178,9 @@ export async function parseInvoicePdf(file) {
   }
 
   // Padrão 1: DD/MM (ou DD/MM/AAAA) + descrição + valor BRL (ex: 20/01 MAGALU FL 1522PARC10/10 360,00)
-  // Padrão 2: DD MMM (Nubank/Inter, ex: 05 OUT SPOTIFY 21,90)
-  const lineRegexNumericDate = /^(\d{2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
-  const lineRegexTextDate = /^(\d{2}\s+[A-ZÇ]{3})\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i;
+  // Padrão 2: DD MMM (ou DD MMM, AAAA — Nubank/Inter/InfinitePay, ex: 12 Nov, 2026 MP *IZABELAMARIAC • Parcela 1\/2 3.390,00)
+  const lineRegexNumericDate = /^(\d{1,2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
+  const lineRegexTextDate = /^(\d{1,2}\s+[A-ZÇ]{3}(?:,?\s+\d{2,4})?)\s+(.+?)\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i;
 
   const parsedItems = [];
   const seenKeys = new Set();

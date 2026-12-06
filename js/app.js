@@ -2,7 +2,7 @@
 // Finze — Controlador Principal (Eventos, Navegação, Modais e Tema)
 // ============================================================================
 
-import { APP_CONFIG } from './config.js?v=34';
+import { APP_CONFIG } from './config.js?v=35';
 import {
   state,
   shiftMonth,
@@ -24,7 +24,7 @@ import {
   updateUserSettings,
   syncWithSheets,
   restoreDemoData,
-} from './store.js?v=34';
+} from './store.js?v=35';
 import {
   renderAll,
   renderDonutAndCategories,
@@ -34,8 +34,8 @@ import {
   renderCardsTab,
   renderSyncBadge,
   applyPrivacyMode,
-} from './ui.js?v=34';
-import { parseInvoiceFile } from './pdfParser.js?v=34';
+} from './ui.js?v=35';
+import { parseInvoiceFile } from './pdfParser.js?v=35';
 
 let toastTimeout = null;
 let editingTxId = null;
@@ -253,8 +253,15 @@ function setTxType(type) {
 const OWNER_STYLES = {
   Allyson: { bg: '#15803d', border: '#15803d' },
   Elisangela: { bg: '#7c3aed', border: '#7c3aed' },
+  SPLIT: { bg: 'linear-gradient(90deg, #15803d 50%, #7c3aed 50%)', border: '#45818e' },
   'JBC ELETRO': { bg: '#ca8a04', border: '#ca8a04' },
 };
+
+function splitAmountInHalf(amount) {
+  const half1 = Math.round((Number(amount) / 2) * 100) / 100;
+  const half2 = Math.round((Number(amount) - half1) * 100) / 100;
+  return [half1, half2];
+}
 
 function setSelectedCardOwner(owner) {
   selectedCardOwner = OWNER_STYLES[owner] ? owner : 'Allyson';
@@ -262,18 +269,18 @@ function setSelectedCardOwner(owner) {
     const isSelected = btn.dataset.owner === selectedCardOwner;
     const style = OWNER_STYLES[btn.dataset.owner];
     if (isSelected) {
-      btn.style.backgroundColor = style.bg;
+      btn.style.background = style.bg;
       btn.style.borderColor = style.border;
       btn.style.color = '#ffffff';
       const dot = btn.querySelector('span:first-child');
-      if (dot) dot.style.backgroundColor = '#ffffff';
+      if (dot) dot.style.background = '#ffffff';
     } else {
-      btn.style.backgroundColor = '';
+      btn.style.background = '';
       btn.style.borderColor = '';
       btn.style.color = '';
       btn.className = 'card-owner-btn py-2 px-2 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-[#1c3840] bg-slate-50 dark:bg-[#081316] text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-1.5';
       const dot = btn.querySelector('span:first-child');
-      if (dot) dot.style.backgroundColor = style.bg;
+      if (dot) dot.style.background = style.bg;
     }
   });
 }
@@ -535,7 +542,7 @@ function bindEvents() {
     const totalInstallments = parseInt(document.getElementById('cardItemTotalInst').value, 10) || 2;
     if (!description || isNaN(amount) || amount <= 0) return;
 
-    const itemPayload = {
+    const basePayload = {
       cardId: activeCardIdForModal,
       description,
       amount,
@@ -545,14 +552,30 @@ function bindEvents() {
       totalInstallments,
     };
     const wasEditing = Boolean(editingCardItemId);
-    if (wasEditing) {
-      updateCardItem(editingCardItemId, itemPayload, renderSyncBadge);
+
+    if (selectedCardOwner === 'SPLIT') {
+      const [half1, half2] = splitAmountInHalf(amount);
+      if (wasEditing) {
+        updateCardItem(editingCardItemId, { ...basePayload, owner: 'Allyson', amount: half1 }, renderSyncBadge);
+        addCardItem({ ...basePayload, owner: 'Elisangela', amount: half2 }, renderSyncBadge);
+      } else {
+        addCardItem({ ...basePayload, owner: 'Allyson', amount: half1 }, renderSyncBadge);
+        addCardItem({ ...basePayload, owner: 'Elisangela', amount: half2 }, renderSyncBadge);
+      }
+    } else if (wasEditing) {
+      updateCardItem(editingCardItemId, basePayload, renderSyncBadge);
     } else {
-      addCardItem(itemPayload, renderSyncBadge);
+      addCardItem(basePayload, renderSyncBadge);
     }
     closeAddCardItemModal();
     renderAll();
-    showToast(wasEditing ? 'Item da fatura atualizado!' : 'Item adicionado na fatura!');
+    showToast(
+      selectedCardOwner === 'SPLIT'
+        ? 'Item dividido 50/50 entre Allyson e Elisangela!'
+        : wasEditing
+          ? 'Item da fatura atualizado!'
+          : 'Item adicionado na fatura!'
+    );
   });
 
   // Seletores de categoria, forma de pagamento e status no modal Novo Lançamento
@@ -679,6 +702,7 @@ function bindEvents() {
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" data-bulk-owner="Allyson" title="Allyson" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'Allyson' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:#15803d"></button>
           <button type="button" data-bulk-owner="Elisangela" title="Elisangela" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'Elisangela' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:#7c3aed"></button>
+          <button type="button" data-bulk-owner="SPLIT" title="Dividir 50/50 (Allyson & Elisangela)" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'SPLIT' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:linear-gradient(90deg,#15803d 50%,#7c3aed 50%)"></button>
           <button type="button" data-bulk-owner="JBC ELETRO" title="JBC ELETRO" class="bulk-owner-dot w-5 h-5 rounded-full ${initOwner === 'JBC ELETRO' ? 'ring-2 ring-offset-1 ring-white dark:ring-offset-[#081316]' : 'opacity-40 hover:opacity-80'} transition" style="background:#ca8a04"></button>
         </div>
 
@@ -848,19 +872,48 @@ function bindEvents() {
       const startInstallment = parseInt(row.querySelector('.bulk-start-inst')?.value, 10) || 1;
       const totalInstallments = parseInt(row.querySelector('.bulk-total-inst')?.value, 10) || 2;
 
-      addCardItem(
-        {
-          cardId: currentBulkCardId,
-          description,
-          amount,
-          owner,
-          billingType,
-          startInstallment,
-          totalInstallments,
-        },
-        renderSyncBadge
-      );
-      added += 1;
+      if (owner === 'SPLIT') {
+        const [half1, half2] = splitAmountInHalf(amount);
+        addCardItem(
+          {
+            cardId: currentBulkCardId,
+            description,
+            amount: half1,
+            owner: 'Allyson',
+            billingType,
+            startInstallment,
+            totalInstallments,
+          },
+          renderSyncBadge
+        );
+        addCardItem(
+          {
+            cardId: currentBulkCardId,
+            description,
+            amount: half2,
+            owner: 'Elisangela',
+            billingType,
+            startInstallment,
+            totalInstallments,
+          },
+          renderSyncBadge
+        );
+        added += 2;
+      } else {
+        addCardItem(
+          {
+            cardId: currentBulkCardId,
+            description,
+            amount,
+            owner,
+            billingType,
+            startInstallment,
+            totalInstallments,
+          },
+          renderSyncBadge
+        );
+        added += 1;
+      }
     });
 
     if (added === 0) {
